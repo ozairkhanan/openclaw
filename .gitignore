@@ -1,0 +1,19 @@
+# Node dependencies
+node_modules/
+package-lock.json
+
+# Environment variables & Sensitive Keys (Crucial for security!)
+.env
+tokens.json
+
+# Local Data / History
+conversations.json
+*.log
+
+# Scratch scripts
+check_users_raw.js
+check_users.js
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,3024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>OpenClaw — Live Revenue Dashboard</title>
+<style>
+:root {
+  --bg:#0e0f11;--surface:#16181c;--surface2:#1e2026;--surface3:#252830;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#e8e6df;--muted:#6b6b67;--muted2:#9a9994;
+  --green:#1adb8f;--green-dim:#0d7a50;--green-bg:rgba(26,219,143,0.08);
+  --red:#ff5c5c;--red-bg:rgba(255,92,92,0.08);
+  --amber:#ffb340;--amber-bg:rgba(255,179,64,0.08);
+  --blue:#4d9fff;--blue-bg:rgba(77,159,255,0.08);
+  --admob:#ea4335;--admob-bg:rgba(234,67,53,0.10);
+  --mint:#00d68f;--mint-bg:rgba(0,214,143,0.10);
+  --purple:#a78bfa;--purple-bg:rgba(167,139,250,0.10);
+  --radius:10px;--radius-sm:6px;
+  --font-mono:'JetBrains Mono','Fira Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
+
+/* Shell */
+.shell{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:210px;background:var(--surface);border-right:0.5px solid var(--border);padding:0;flex-shrink:0;display:flex;flex-direction:column;overflow-y:auto}
+.main{flex:1;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column}
+.tab-fullheight{flex:1;display:flex;flex-direction:column;min-height:0}
+
+/* Sidebar */
+.logo{padding:18px 16px 16px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;gap:10px}
+.logo-mark{width:32px;height:32px;background:linear-gradient(135deg,#1adb8f22,#4d9fff22);border:0.5px solid var(--green-dim);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.logo-text{font-size:14px;font-weight:600;letter-spacing:-.01em}
+.logo-sub{font-size:10px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-top:1px}
+
+.nav-group{padding:10px 0 4px}
+.nav-label{font-size:9px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;padding:0 16px 6px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:7px 16px;cursor:pointer;font-size:12.5px;color:var(--muted2);transition:all .12s;border-left:2px solid transparent;margin:1px 0}
+.nav-item:hover{color:var(--text);background:var(--surface2)}
+.nav-item.active{color:var(--green);background:var(--green-bg);border-left-color:var(--green);font-weight:500}
+.nav-dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5;flex-shrink:0}
+.nav-item.active .nav-dot{opacity:1}
+.nav-status{margin-left:auto;font-size:9px;padding:2px 5px;border-radius:3px}
+.ns-live{background:var(--green-bg);color:var(--green)}
+.ns-setup{background:var(--amber-bg);color:var(--amber)}
+.ns-error{background:var(--red-bg);color:var(--red)}
+
+.sidebar-footer{margin-top:auto;padding:12px 16px;border-top:0.5px solid var(--border);font-size:11px;color:var(--muted)}
+.proxy-status{display:flex;align-items:center;gap:6px;margin-top:4px}
+.proxy-dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+.proxy-dot.live{background:var(--green);box-shadow:0 0 6px var(--green)}
+
+/* Page header */
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px}
+.page-title{font-size:18px;font-weight:600;letter-spacing:-.02em}
+.page-sub{font-size:12px;color:var(--muted);margin-top:3px}
+.hdr-actions{display:flex;gap:8px;align-items:center}
+
+/* Buttons */
+.btn{padding:7px 13px;border-radius:var(--radius-sm);border:0.5px solid var(--border2);background:var(--surface2);color:var(--text);font-size:12.5px;cursor:pointer;transition:all .12s;font-family:inherit}
+.btn:hover{background:var(--surface3);border-color:rgba(255,255,255,.2)}
+.btn-green{background:var(--green-bg);color:var(--green);border-color:var(--green-dim)}
+.btn-green:hover{background:rgba(26,219,143,.15)}
+.btn-red{background:var(--red-bg);color:var(--red);border-color:rgba(255,92,92,.3)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* Alert bar */
+.alert-bar{background:var(--amber-bg);border:0.5px solid rgba(255,179,64,.3);border-radius:var(--radius-sm);padding:9px 14px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--amber)}
+.alert-bar a{color:var(--amber);text-decoration:underline;cursor:pointer}
+
+/* Stat cards */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:18px}
+.stat-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px}
+.stat-source{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.stat-source-dot{width:5px;height:5px;border-radius:50%}
+.stat-value{font-size:21px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat-label{font-size:11px;color:var(--muted);margin-top:2px}
+.stat-delta{font-size:11px;margin-top:5px;padding:2px 6px;border-radius:3px;display:inline-block}
+.delta-up{background:var(--green-bg);color:var(--green)}
+.delta-down{background:var(--red-bg);color:var(--red)}
+.delta-neutral{background:var(--surface3);color:var(--muted2)}
+
+/* Panel */
+.panel{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.panel-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.panel-title{font-size:13px;font-weight:500}
+.panel-tag{font-size:10px;padding:2px 7px;border-radius:3px;letter-spacing:.04em}
+.tag-admob{background:var(--admob-bg);color:var(--admob)}
+.tag-mint{background:var(--mint-bg);color:var(--mint)}
+.tag-blue{background:var(--blue-bg);color:var(--blue)}
+.tag-green{background:var(--green-bg);color:var(--green)}
+.tag-amber{background:var(--amber-bg);color:var(--amber)}
+
+/* Table */
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-size:10px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.06em;padding:0 8px 8px;border-bottom:0.5px solid var(--border)}
+td{padding:9px 8px;border-bottom:0.5px solid var(--border);vertical-align:middle;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+.badge{display:inline-block;font-size:10px;padding:2px 6px;border-radius:3px;font-weight:500}
+.b-green{background:var(--green-bg);color:var(--green)}
+.b-red{background:var(--red-bg);color:var(--red)}
+.b-amber{background:var(--amber-bg);color:var(--amber)}
+.b-muted{background:var(--surface3);color:var(--muted2)}
+
+/* Two-col */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.two-col{grid-template-columns:1fr}}
+
+/* Credentials form */
+.creds-panel{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px}
+.creds-title{font-size:13px;font-weight:500;margin-bottom:4px}
+.creds-sub{font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.6}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:11px;color:var(--muted);font-weight:500}
+.field input{background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:8px 10px;font-size:12.5px;color:var(--text);outline:none;font-family:var(--font-mono);transition:border .12s}
+.field input:focus{border-color:var(--green-dim)}
+.field input::placeholder{color:var(--muted);font-family:inherit}
+.field-full{grid-column:1/-1}
+.steps{background:var(--surface2);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:12px;font-size:12px;color:var(--muted2);line-height:1.9}
+.steps strong{color:var(--text)}
+.steps code{font-family:var(--font-mono);background:var(--surface3);padding:1px 5px;border-radius:3px;font-size:11px;color:var(--green)}
+.steps a{color:var(--blue);text-decoration:none}
+.steps a:hover{text-decoration:underline}
+.auth-code-box{margin:10px 0;display:flex;gap:8px}
+.auth-code-box input{flex:1;background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:8px 10px;font-size:12.5px;color:var(--text);outline:none;font-family:var(--font-mono)}
+.divider-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin:14px 0 8px;display:flex;align-items:center;gap:8px}
+.divider-label::before,.divider-label::after{content:'';flex:1;height:0.5px;background:var(--border)}
+
+/* Log */
+.log-box{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;font-family:var(--font-mono);font-size:11px;color:var(--muted2);max-height:130px;overflow-y:auto;line-height:1.8}
+.log-ok{color:var(--green)}
+.log-err{color:var(--red)}
+.log-info{color:var(--blue)}
+.log-warn{color:var(--amber)}
+
+/* Empty state */
+.empty{text-align:center;padding:36px 20px;color:var(--muted);font-size:13px}
+.empty-icon{font-size:28px;margin-bottom:8px}
+
+/* Skeleton */
+@keyframes shimmer{0%{opacity:.4}50%{opacity:.7}100%{opacity:.4}}
+.skel{background:var(--surface3);border-radius:3px;animation:shimmer 1.4s ease-in-out infinite}
+
+/* Spinner */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{display:inline-block;width:13px;height:13px;border:1.5px solid rgba(255,255,255,.15);border-top-color:var(--green);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:5px}
+
+/* Date range row */
+.date-row{display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.date-row input[type=date]{background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:6px 10px;font-size:12px;color:var(--text);outline:none;cursor:pointer;font-family:inherit}
+.date-row select{background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:6px 10px;font-size:12px;color:var(--text);outline:none;cursor:pointer;font-family:inherit}
+
+/* Agent chat */
+.agent-wrap{display:grid;grid-template-columns:1fr 280px;gap:14px;height:calc(100vh - 130px)}
+.chat-box{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;height:100%;min-height:0}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.agent-sidebar{display:flex;flex-direction:column;gap:14px;overflow-y:auto;max-height:100%}
+.msg-row{display:flex;flex-direction:column;gap:3px}
+.msg-who{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.msg{padding:9px 12px;border-radius:8px;font-size:12.5px;line-height:1.6;max-width:92%}
+.msg-agent{background:var(--surface2);border:0.5px solid var(--border);color:var(--text);align-self:flex-start}
+.msg-user{background:var(--green-bg);border:0.5px solid var(--green-dim);color:var(--green);align-self:flex-end}
+.chat-input-row{display:flex;gap:8px;padding:10px 12px;border-top:0.5px solid var(--border)}
+.chat-input-row input{flex:1;background:var(--surface2);border:0.5px solid var(--border2);border-radius:6px;padding:8px 11px;font-size:12.5px;color:var(--text);outline:none;font-family:inherit}
+.chat-input-row input:focus{border-color:var(--green-dim)}
+.send-btn{padding:8px 13px;background:var(--green-bg);color:var(--green);border:0.5px solid var(--green-dim);border-radius:6px;font-size:12.5px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.send-btn:hover{background:rgba(26,219,143,.15)}
+.dot-anim span{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--muted);animation:bounce 1s infinite}
+.dot-anim span:nth-child(2){animation-delay:.15s}
+.dot-anim span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-4px)}}
+
+/* Quick ask buttons */
+.quick-btns{display:flex;flex-direction:column;gap:6px}
+.quick-btn{background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;font-size:11.5px;color:var(--muted2);cursor:pointer;text-align:left;transition:all .12s;font-family:inherit}
+.quick-btn:hover{color:var(--text);border-color:var(--border2);background:var(--surface3)}
+
+/* Proxy instructions */
+.proxy-card{background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:14px;font-size:12px;color:var(--muted2);line-height:1.9;margin-bottom:14px}
+.proxy-card code{font-family:var(--font-mono);background:var(--bg);padding:2px 6px;border-radius:3px;color:var(--green);font-size:11px}
+.proxy-card strong{color:var(--text)}
+
+/* Daily Report */
+.report-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px;position:relative}
+.report-card-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.report-date-badge{font-size:11px;font-family:var(--font-mono);background:var(--surface3);padding:3px 8px;border-radius:4px;color:var(--muted2)}
+.report-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.rm{background:var(--surface2);border-radius:var(--radius-sm);padding:10px 12px;border:0.5px solid var(--border)}
+.rm-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.rm-value{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.rm-delta{font-size:10px;margin-top:3px}
+.report-body{font-size:13px;line-height:1.75;color:var(--text);white-space:pre-wrap;border-left:2px solid var(--green-dim);padding-left:14px;margin-bottom:14px}
+.report-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sparkline{display:flex;align-items:flex-end;gap:3px;height:36px;margin-top:8px}
+.spark-bar{flex:1;border-radius:2px 2px 0 0;min-width:4px;min-height:2px;cursor:pointer;transition:opacity .15s}
+.spark-bar:hover{opacity:.7}
+.spark-bar.today{background:var(--green)}
+.spark-bar.normal{background:var(--surface3)}
+.history-list{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto}
+.history-item{background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;cursor:pointer;transition:all .12s}
+.history-item:hover{border-color:var(--border2);background:var(--surface3)}
+.history-item-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.history-date{font-size:12px;font-weight:500;font-family:var(--font-mono)}
+.history-rev{font-size:13px;font-weight:600;color:var(--green)}
+.history-preview{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.schedule-row{display:flex;align-items:center;gap:10px;background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:10px}
+.schedule-row label{font-size:12px;color:var(--muted2)}
+.schedule-row select,.schedule-row input[type=time]{background:var(--bg);border:0.5px solid var(--border2);border-radius:4px;padding:5px 8px;font-size:12px;color:var(--text);outline:none;font-family:inherit}
+.toggle-wrap{display:flex;align-items:center;gap:8px;cursor:pointer}
+.toggle{width:34px;height:18px;background:var(--surface3);border-radius:9px;position:relative;transition:background .15s;flex-shrink:0;border:0.5px solid var(--border2)}
+.toggle.on{background:var(--green-dim)}
+.toggle::after{content:'';position:absolute;width:12px;height:12px;background:#fff;border-radius:50%;top:2px;left:2px;transition:transform .15s}
+.toggle.on::after{transform:translateX(16px)}
+.report-wrap{display:grid;grid-template-columns:1fr 280px;gap:14px}
+@media(max-width:900px){.report-wrap{grid-template-columns:1fr}}
+.generating-overlay{position:absolute;inset:0;background:rgba(14,15,17,.85);border-radius:var(--radius);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:10}
+.generating-overlay p{font-size:13px;color:var(--muted2)}
+
+/* Authentication Login UI */
+.login-overlay{position:fixed;inset:0;background:rgba(14,15,17,0.95);z-index:9999;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px)}
+.login-card{background:var(--surface);border:1px solid var(--border2);border-radius:16px;padding:32px;width:360px;box-shadow:0 20px 40px rgba(0,0,0,0.5);text-align:center}
+.login-logo{font-size:42px;margin-bottom:16px}
+.login-title{font-size:20px;font-weight:600;margin-bottom:8px}
+.login-sub{font-size:12px;color:var(--muted);margin-bottom:24px}
+.login-form{display:flex;flex-direction:column;gap:12px}
+.login-error{font-size:12px;color:var(--red);margin-top:12px;display:none}
+</style>
+</head>
+<body>
+
+<!-- Authentication Overlay -->
+<div id="login-overlay" class="login-overlay" style="display:none">
+  <div class="login-card">
+    <div class="login-logo">🦞</div>
+    <div class="login-title">OpenClaw Access</div>
+    <div class="login-sub">Please sign in to access the dashboard</div>
+    <form class="login-form" onsubmit="doLogin(event)">
+      <div class="field"><label>Username</label><input type="text" id="login-user" placeholder="Enter username" required/></div>
+      <div class="field"><label>Password</label><input type="password" id="login-pass" placeholder="••••••••" required/></div>
+      <button type="submit" class="btn btn-green" id="login-btn" style="padding:10px;margin-top:8px">Sign In ↗</button>
+    </form>
+    <div id="login-error" class="login-error">Invalid username or password</div>
+  </div>
+</div>
+
+<div class="shell">
+<!-- ═══ SIDEBAR ═══ -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">🦞</div>
+    <div>
+      <div class="logo-text">OpenClaw</div>
+      <div class="logo-sub">Revenue Agent</div>
+    </div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">Overview</div>
+    <div class="nav-item active" onclick="showTab('dashboard',this)"><div class="nav-dot"></div>Dashboard</div>
+    <div class="nav-item" onclick="showTab('agent',this)"><div class="nav-dot"></div>AI Agent</div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">UA Spend</div>
+    <div class="nav-item" onclick="showTab('admob',this)" id="nav-admob">
+      <div class="nav-dot"></div>AdMob
+      <span class="nav-status ns-setup" id="admob-status-nav">Setup</span>
+    </div>
+    <div class="nav-item" onclick="showTab('mintegral',this)" id="nav-mintegral">
+      <div class="nav-dot"></div>Mintegral
+      <span class="nav-status ns-setup" id="mint-status-nav">Setup</span>
+    </div>
+    <div class="nav-item" onclick="showTab('creatives',this)" id="nav-creatives">
+      <div class="nav-dot"></div>Creatives
+      <span class="nav-status ns-setup" id="creatives-status-nav">—</span>
+    </div>
+    <div class="nav-item" onclick="showTab('perapp',this)" id="nav-perapp">
+      <div class="nav-dot"></div>Per-App
+      <span class="nav-status ns-setup" id="perapp-status-nav">—</span>
+    </div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">Reports</div>
+    <div class="nav-item" onclick="showTab('dailyreport',this)">
+      <div class="nav-dot"></div>Daily Report
+      <span class="nav-status ns-setup" id="report-status-nav">0</span>
+    </div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">Settings</div>
+    <div class="nav-item" onclick="showTab('settings',this)"><div class="nav-dot"></div>API Credentials</div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <div style="color:var(--muted2)">User: <span id="current-user" style="color:var(--text)">—</span></div>
+      <a onclick="doLogout()" style="color:var(--red);font-size:10px;cursor:pointer;text-decoration:underline">Logout</a>
+    </div>
+    <div style="color:var(--muted2)">Proxy server</div>
+    <div class="proxy-status">
+      <div class="proxy-dot" id="proxy-dot"></div>
+      <span id="proxy-label" style="font-size:11px">Checking...</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main">
+
+<!-- ── DASHBOARD TAB ── -->
+<div id="tab-dashboard">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Revenue Dashboard</div>
+      <div class="page-sub" id="dash-sub">Configure credentials to pull live data</div>
+    </div>
+    <div class="hdr-actions">
+      <div class="date-row" style="margin:0">
+        <input type="date" id="dash-start" onchange="refreshAll()"/>
+        <span style="color:var(--muted);font-size:12px">to</span>
+        <input type="date" id="dash-end" onchange="refreshAll()"/>
+      </div>
+      <button class="btn btn-green" onclick="refreshAll()" id="refresh-btn">⟳ Refresh</button>
+    </div>
+  </div>
+
+  <div id="proxy-warning" class="alert-bar" style="display:none">
+    ⚠ Proxy server not running. <a onclick="showTab('settings',null)">Start server.js</a> first — see Settings for instructions.
+  </div>
+
+  <!-- Stat cards -->
+  <div class="stat-grid" id="stat-cards">
+    <div class="stat-card">
+      <div class="stat-source"><div class="stat-source-dot" style="background:var(--admob)"></div>ADMOB</div>
+      <div class="stat-value" id="sv-admob-rev">—</div>
+      <div class="stat-label">Estimated Revenue</div>
+      <div class="stat-delta delta-neutral" id="sd-admob-rev">Not connected</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-source"><div class="stat-source-dot" style="background:var(--mint)"></div>MINTEGRAL UA</div>
+      <div class="stat-value" id="sv-mint-rev">—</div>
+      <div class="stat-label">UA Spend</div>
+      <div class="stat-delta delta-neutral" id="sd-mint-rev">Not connected</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-source"><div class="stat-source-dot" style="background:var(--blue)"></div>COMBINED</div>
+      <div class="stat-value" id="sv-total">—</div>
+      <div class="stat-label">AdMob Revenue</div>
+      <div class="stat-delta delta-neutral" id="sd-total">Waiting for data</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-source"><div class="stat-source-dot" style="background:var(--amber)"></div>MINTEGRAL UA</div>
+      <div class="stat-value" id="sv-ecpm">—</div>
+      <div class="stat-label">Avg CPI</div>
+      <div class="stat-delta delta-neutral" id="sd-ecpm">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-source"><div class="stat-source-dot" style="background:var(--purple)"></div>MINTEGRAL UA</div>
+      <div class="stat-value" id="sv-imps">—</div>
+      <div class="stat-label">Total Installs</div>
+      <div class="stat-delta delta-neutral" id="sd-imps">—</div>
+    </div>
+  </div>
+
+  <!-- Two-col tables -->
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-hdr">
+        <div class="panel-title">AdMob — By Ad Network (Mediation)</div>
+        <span class="panel-tag tag-admob">● AdMob Live</span>
+      </div>
+      <div id="admob-table-wrap">
+        <div class="empty"><div class="empty-icon">📊</div>Connect AdMob to see live data</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr">
+        <div class="panel-title">Mintegral UA — By App</div>
+        <span class="panel-tag tag-mint">● Mintegral UA</span>
+      </div>
+      <div id="mint-table-wrap">
+        <div class="empty"><div class="empty-icon">📊</div>Connect Mintegral to see live data</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Combined breakdown -->
+  <div class="panel">
+    <div class="panel-hdr">
+      <div class="panel-title">Profitability — AdMob Revenue vs Mintegral UA Spend</div>
+      <span class="panel-tag tag-green">All Networks</span>
+    </div>
+    <div id="combined-table-wrap">
+      <div class="empty"><div class="empty-icon">📈</div>Pull data from both networks to see combined view</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ADMOB TAB ── -->
+<div id="tab-admob" style="display:none">
+  <div class="page-header">
+    <div><div class="page-title">AdMob</div><div class="page-sub">Google OAuth2 · Network & Mediation Reports</div></div>
+    <div class="hdr-actions">
+      <button class="btn btn-green" onclick="fetchAdMobReport()" id="admob-fetch-btn">Pull Report</button>
+    </div>
+  </div>
+
+  <!-- OAuth flow -->
+  <div class="creds-panel" id="admob-setup-panel">
+    <div class="creds-title">Connect AdMob — Google OAuth2</div>
+    <div class="creds-sub">AdMob uses Google's OAuth2 login. You need a Google Cloud project with AdMob API enabled.</div>
+
+    <div class="steps">
+      <strong>Step 1:</strong> Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Google Cloud Console → Credentials</a><br>
+      <strong>Step 2:</strong> Create OAuth2 Client ID → Desktop app → Download JSON<br>
+      <strong>Step 3:</strong> Enable <a href="https://console.cloud.google.com/apis/library/admob.googleapis.com" target="_blank">AdMob API</a> in your project<br>
+      <strong>Step 4:</strong> Paste your <code>client_id</code> and <code>client_secret</code> below, then click <strong>Get Auth URL</strong><br>
+      <strong>Note:</strong> If you previously authorized, click Get Auth URL again — mediation now requires the <code>admob.report</code> scope in addition to <code>admob.readonly</code>
+    </div>
+
+    <div class="field-row">
+      <div class="field"><label>Client ID</label><input id="admob-client-id" placeholder="xxxxxx.apps.googleusercontent.com" type="password"/></div>
+      <div class="field"><label>Client Secret</label><input id="admob-client-secret" placeholder="GOCSPX-xxxxxxxxxxxx" type="password"/></div>
+    </div>
+
+    <button class="btn btn-green" onclick="getAdMobAuthUrl()" style="margin-bottom:12px">Get Login URL ↗</button>
+
+    <div id="admob-auth-url-box" style="display:none">
+      <div class="divider-label">Step 5: Open this URL in your browser and authorize</div>
+      <div class="steps" id="admob-auth-url-text" style="word-break:break-all;color:var(--blue)"></div>
+      <div class="divider-label">Step 6: Paste the authorization code you receive</div>
+      <div class="auth-code-box">
+        <input type="text" id="admob-auth-code" placeholder="Paste authorization code here"/>
+        <button class="btn btn-green" onclick="exchangeAdMobCode()">Exchange Code</button>
+      </div>
+    </div>
+
+    <div id="admob-token-section" style="display:none">
+      <div class="divider-label">AdMob Tokens (saved in session)</div>
+      <div class="field-row">
+        <div class="field field-full"><label>Publisher ID (from AdMob account)</label><input id="admob-pub-id" placeholder="pub-XXXXXXXXXXXXXXXX"/></div>
+      </div>
+      <button class="btn btn-green" onclick="saveAdMobCreds()">Save & Connect</button>
+    </div>
+  </div>
+
+  <div class="date-row" style="margin-bottom:14px">
+    <input type="date" id="admob-start"/>
+    <span style="color:var(--muted);font-size:12px">to</span>
+    <input type="date" id="admob-end"/>
+    <select id="admob-report-type" style="background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:6px 10px;font-size:12px;color:var(--text);outline:none;font-family:inherit">
+      <option value="mediation">Mediation (all networks)</option>
+      <option value="network">Network only (AdMob direct)</option>
+    </select>
+    <select id="admob-group" style="background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:6px 10px;font-size:12px;color:var(--text);outline:none;font-family:inherit">
+      <option value="DATE,APP,AD_SOURCE">Date + App + Ad Source</option>
+      <option value="AD_SOURCE">By Ad Source only</option>
+      <option value="DATE,APP">Date + App</option>
+      <option value="DATE,APP,AD_UNIT,AD_SOURCE">Date + App + Ad Unit + Source</option>
+      <option value="DATE,APP,FORMAT,AD_SOURCE">Date + App + Format + Source</option>
+      <option value="DATE,APP,COUNTRY,AD_SOURCE">Date + App + Country + Source</option>
+    </select>
+  </div>
+
+  <div class="panel" id="admob-data-panel">
+    <div class="panel-hdr">
+      <div class="panel-title">AdMob Mediation Report — All Networks</div>
+      <span class="panel-tag tag-admob" id="admob-data-tag">Awaiting pull</span>
+    </div>
+    <div id="admob-report-wrap">
+      <div class="empty"><div class="empty-icon">🔑</div>Complete OAuth setup above, then click Pull Report</div>
+    </div>
+  </div>
+
+  <!-- Mediation network breakdown panel -->
+  <div class="panel" id="admob-sources-panel" style="display:none">
+    <div class="panel-hdr">
+      <div class="panel-title">Revenue by Ad Network (Mediation)</div>
+      <span class="panel-tag tag-admob" id="admob-sources-tag"></span>
+    </div>
+    <div id="admob-sources-wrap"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">API Log</div></div>
+    <div class="log-box" id="admob-log">Ready. Complete setup to pull data.</div>
+  </div>
+</div>
+
+<!-- ── MINTEGRAL TAB ── -->
+<div id="tab-mintegral" style="display:none">
+  <div class="page-header">
+    <div><div class="page-title">Mintegral UA</div><div class="page-sub">Advertiser Performance API · spend, installs, CPI</div></div>
+    <div class="hdr-actions">
+      <button class="btn btn-green" onclick="fetchMintegralReport()" id="mint-fetch-btn">Pull Report</button>
+    </div>
+  </div>
+
+  <div class="creds-panel" id="mint-setup-panel">
+    <div class="creds-title">Connect Mintegral Advertiser API</div>
+    <div class="creds-sub">Find your keys at: <strong>Mintegral AppGrowth dashboard → Account Management → Basic Information</strong></div>
+
+    <div class="steps">
+      <strong>API Key (skey):</strong> Found under Account Management → Basic Information<br>
+      <strong>Access Key:</strong> Also on the same page — used as the <code>access-key</code> header<br>
+      The proxy computes the MD5 token automatically: <code>md5(apiKey + md5(timestamp))</code>
+    </div>
+
+    <div class="field-row">
+      <div class="field"><label>skey (API Key / Secret)</label><input id="mint-skey" placeholder="7e353e0f4adc628a5..." type="password"/></div>
+      <div class="field"><label>Access Key</label><input id="mint-access-key" placeholder="1d801c3346a97e25..." type="password"/></div>
+    </div>
+    <button class="btn btn-green" onclick="saveMintCreds()">Save & Connect</button>
+  </div>
+
+  <div class="date-row" style="margin-bottom:14px">
+    <input type="date" id="mint-start"/>
+    <span style="color:var(--muted);font-size:12px">to</span>
+    <input type="date" id="mint-end"/>
+    <select id="mint-group" style="background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:6px 10px;font-size:12px;color:var(--text);outline:none;font-family:inherit">
+      <option value="date,app_id">Date + App</option>
+      <option value="date">Date only</option>
+      <option value="app_id">App only</option>
+      <option value="date,app_id,ad_source_id">Date + App + Ad Source</option>
+      <option value="date,country">Date + Country</option>
+    </select>
+  </div>
+
+  <div class="panel" id="mint-data-panel">
+    <div class="panel-hdr">
+      <div class="panel-title">Mintegral UA Performance Report</div>
+      <span class="panel-tag tag-mint" id="mint-data-tag">Awaiting pull</span>
+    </div>
+    <div id="mint-report-wrap">
+      <div class="empty"><div class="empty-icon">🔑</div>Enter credentials above, then click Pull Report</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">API Log</div></div>
+    <div class="log-box" id="mint-log">Ready. Enter credentials to pull data.</div>
+  </div>
+</div>
+
+<!-- ── AGENT TAB ── -->
+<div id="tab-agent" class="tab-fullheight" style="display:none">
+  <div class="page-header">
+    <div>
+      <div class="page-title">AI Agent</div>
+      <div class="page-sub">Shared team conversation · powered by Claude · visible to all team members</div>
+    </div>
+    <div class="hdr-actions">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:12px;color:var(--muted)">Your name:</span>
+        <input id="chat-sender" placeholder="e.g. Ahmed" style="width:100px;background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:5px 8px;font-size:12px;color:var(--text);outline:none" oninput="saveSender()"/>
+      </div>
+      <button class="btn" onclick="clearSharedChat()">Clear All</button>
+    </div>
+  </div>
+  <div class="agent-wrap">
+    <div class="chat-box">
+      <div class="chat-msgs" id="chat-msgs">
+        <div class="msg-row">
+          <div class="msg-who">OpenClaw Agent</div>
+          <div class="msg msg-agent">Hi! I'm your shared OpenClaw agent. All team members see this conversation in real time. Pull data from AdMob and Mintegral first, then ask me anything about your revenue data.</div>
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="chat-input" placeholder="Ask about your revenue data..." onkeydown="if(event.key==='Enter')sendChat()"/>
+        <button class="send-btn" onclick="sendChat()">Ask ↗</button>
+      </div>
+    </div>
+    <div class="agent-sidebar">
+      <div class="panel" style="margin-bottom:10px">
+        <div class="panel-title" style="margin-bottom:10px;font-size:12px">Quick Asks</div>
+        <div class="quick-btns">
+          <button class="quick-btn" onclick="quickAsk('Which network is performing better — AdMob or Mintegral? Compare eCPM and revenue.')">AdMob vs Mintegral comparison</button>
+          <button class="quick-btn" onclick="quickAsk('What is my total revenue for the pulled date range and which app is earning the most?')">Top earning app?</button>
+          <button class="quick-btn" onclick="quickAsk('Analyze my eCPM trends. Are they improving or declining? Give recommendations.')">eCPM trend analysis</button>
+          <button class="quick-btn" onclick="quickAsk('Generate a concise revenue report with key metrics and 3 actionable recommendations.')">Generate report</button>
+          <button class="quick-btn" onclick="quickAsk('Are there any anomalies or drops in revenue I should be concerned about?')">Flag anomalies</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title" style="margin-bottom:8px;font-size:12px">Live data context</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.9" id="agent-context-summary">No data pulled yet</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── DAILY REPORT TAB ── -->
+<div id="tab-dailyreport" style="display:none">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Daily Report</div>
+      <div class="page-sub">AI-generated revenue summary · auto-pulled each day</div>
+    </div>
+    <div class="hdr-actions">
+      <button class="btn" onclick="exportReportCSV()">↓ CSV</button>
+      <button class="btn" onclick="copyReportText()">Copy Report</button>
+      <button class="btn btn-green" onclick="generateDailyReport(false)" id="gen-report-btn">
+        <span class="spinner" id="gen-spinner" style="display:none"></span>Generate Today's Report
+      </button>
+    </div>
+  </div>
+
+  <!-- Schedule config -->
+  <div class="panel" style="margin-bottom:14px">
+    <div class="panel-hdr">
+      <div class="panel-title">Auto-Schedule</div>
+      <div class="toggle-wrap" onclick="toggleSchedule()" id="schedule-toggle-wrap">
+        <div class="toggle" id="schedule-toggle"></div>
+        <span style="font-size:12px;color:var(--muted2)" id="schedule-toggle-label">Off</span>
+      </div>
+    </div>
+    <div class="schedule-row">
+      <label>Generate daily at</label>
+      <input type="time" id="schedule-time" value="08:00" onchange="saveSchedule()"/>
+      <label style="margin-left:8px">Timezone</label>
+      <select id="schedule-tz" onchange="saveSchedule()">
+        <option value="Asia/Karachi">PKT (UTC+5)</option>
+        <option value="UTC">UTC</option>
+        <option value="America/New_York">EST</option>
+        <option value="America/Los_Angeles">PST</option>
+        <option value="Europe/London">GMT</option>
+        <option value="Asia/Dubai">GST (UTC+4)</option>
+        <option value="Asia/Singapore">SGT (UTC+8)</option>
+      </select>
+      <label style="margin-left:8px">Compare to</label>
+      <select id="schedule-compare" onchange="saveSchedule()">
+        <option value="yesterday">Yesterday</option>
+        <option value="7d">7-day avg</option>
+        <option value="wow">Week-over-week</option>
+      </select>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px" id="schedule-next-label">Schedule is off. Enable to auto-generate reports daily.</div>
+  </div>
+
+  <div class="report-wrap">
+    <!-- Left: current report + history -->
+    <div>
+      <!-- Today's report card -->
+      <div class="report-card" id="report-card-today">
+        <div class="generating-overlay" id="gen-overlay" style="display:none">
+          <div class="spinner" style="width:20px;height:20px;border-width:2px"></div>
+          <p id="gen-overlay-msg">Pulling data from APIs...</p>
+        </div>
+        <div class="report-card-hdr">
+          <div>
+            <div class="panel-title" id="report-card-title">No report yet</div>
+            <div class="report-date-badge" id="report-card-date">—</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="panel-tag tag-green" id="report-card-status">Ready</span>
+          </div>
+        </div>
+
+        <!-- Metric row -->
+        <div class="report-metrics" id="report-metrics-row">
+          <div class="rm"><div class="rm-label">AdMob Revenue</div><div class="rm-value" id="rm-total">—</div><div class="rm-delta" id="rm-total-d"></div></div>
+          <div class="rm"><div class="rm-label">ROAS</div><div class="rm-value" id="rm-admob">—</div><div class="rm-delta" id="rm-admob-d"></div></div>
+          <div class="rm"><div class="rm-label">Mintegral Spend</div><div class="rm-value" id="rm-mint">—</div><div class="rm-delta" id="rm-mint-d"></div></div>
+          <div class="rm"><div class="rm-label">Avg CPI</div><div class="rm-value" id="rm-ecpm">—</div><div class="rm-delta" id="rm-ecpm-d"></div></div>
+        </div>
+
+        <!-- Sparkline -->
+        <div style="margin-bottom:14px">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Last 14 days revenue</div>
+          <div class="sparkline" id="report-sparkline">
+            <div style="color:var(--muted);font-size:11px;padding:8px 0">Generate reports to see trend</div>
+          </div>
+        </div>
+
+        <!-- AI narrative -->
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">AI Analysis</div>
+        <div class="report-body" id="report-body">Generate your first report to see an AI-written daily summary with insights and recommendations.</div>
+
+        <div class="report-actions">
+          <button class="btn" onclick="copyReportText()">Copy text</button>
+          <button class="btn" onclick="exportReportCSV()">Download CSV</button>
+          <button class="btn" onclick="shareReportEmail()">Share via email</button>
+        </div>
+      </div>
+
+      <!-- Day-by-day table -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <div class="panel-title">Daily Breakdown</div>
+          <span class="panel-tag tag-blue" id="daily-table-tag">No data</span>
+        </div>
+        <div id="daily-table-wrap">
+          <div class="empty"><div class="empty-icon">📅</div>Generate a report to see day-by-day breakdown</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: report history + settings -->
+    <div>
+      <div class="panel" style="margin-bottom:10px">
+        <div class="panel-hdr">
+          <div class="panel-title">Report History</div>
+          <button class="btn btn-red" onclick="clearHistory()" style="font-size:11px;padding:4px 8px">Clear</button>
+        </div>
+        <div class="history-list" id="history-list">
+          <div style="text-align:center;padding:20px;color:var(--muted);font-size:12px">No reports generated yet</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title" style="margin-bottom:10px">Report includes</div>
+        <div style="font-size:11px;color:var(--muted);line-height:2">
+          ✅ Total revenue (AdMob + Mintegral)<br>
+          ✅ Day-over-day % change<br>
+          ✅ eCPM by network<br>
+          ✅ Impressions & fill rate<br>
+          ✅ Top performing app<br>
+          ✅ AI narrative & recommendations<br>
+          ✅ 14-day sparkline trend<br>
+          ✅ CSV export
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── CREATIVES TAB ── -->
+<div id="tab-creatives" style="display:none">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Mintegral Creatives</div>
+      <div class="page-sub">All creatives grouped by campaign — images, videos, playables with full stats</div>
+    </div>
+    <div class="hdr-actions">
+      <button class="btn" onclick="exportCreativesCSV()">↓ CSV</button>
+      <button class="btn btn-green" onclick="fetchCreatives()" id="creatives-fetch-btn">Pull Creatives</button>
+    </div>
+  </div>
+
+  <div class="date-row" style="margin-bottom:14px">
+    <input type="date" id="creatives-start"/>
+    <span style="color:var(--muted);font-size:12px">to</span>
+    <input type="date" id="creatives-end"/>
+    <span style="font-size:11px;color:var(--amber)">⚠ Max 7 days · yesterday or before only</span>
+    <input type="text" id="creatives-search" placeholder="Filter by creative / campaign name..." oninput="filterCreatives()" style="margin-left:auto;background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:6px 10px;font-size:12px;color:var(--text);outline:none;font-family:inherit;width:240px"/>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="stat-grid" id="creatives-stat-grid" style="display:none;margin-bottom:16px">
+    <div class="stat-card">
+      <div class="stat-source"><div class="stat-source-dot" style="background:var(--mint)"></div>CAMPAIGNS</div>
+      <div class="stat-value" id="cv-campaigns">—</div>
+      <div class="stat-label">Active campaigns</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-source"><div class="stat-source-dot" style="background:var(--purple)"></div>CREATIVES</div>
+      <div class="stat-value" id="cv-count">—</div>
+      <div class="stat-label">Total creatives</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-source"><div class="stat-source-dot" style="background:var(--amber)"></div>TOP SPEND</div>
+      <div class="stat-value" id="cv-top-spend">—</div>
+      <div class="stat-label" id="cv-top-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-source"><div class="stat-source-dot" style="background:var(--green)"></div>BEST CPI</div>
+      <div class="stat-value" id="cv-best-cpi">—</div>
+      <div class="stat-label" id="cv-best-cpi-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-source"><div class="stat-source-dot" style="background:var(--blue)"></div>BEST CTR</div>
+      <div class="stat-value" id="cv-best-ctr">—</div>
+      <div class="stat-label" id="cv-best-ctr-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div>
+    </div>
+  </div>
+
+  <!-- Campaign grouped panels injected here -->
+  <div id="creatives-campaigns-wrap">
+    <div class="empty"><div class="empty-icon">🎨</div>Save Mintegral credentials then click Pull Creatives</div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <div class="panel-hdr"><div class="panel-title">API Log</div></div>
+    <div class="log-box" id="creatives-log">Ready.</div>
+  </div>
+</div>
+
+<!-- ── PER-APP COMPARISON TAB ── -->
+<div id="tab-perapp" style="display:none">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Per-App Comparison</div>
+      <div class="page-sub">AdMob revenue vs Mintegral spend — matched by package name</div>
+    </div>
+    <div class="hdr-actions">
+      <button class="btn" onclick="exportPerAppCSV()">↓ CSV</button>
+      <button class="btn btn-green" onclick="fetchPerApp()" id="perapp-fetch-btn">Pull Comparison</button>
+    </div>
+  </div>
+
+  <div class="date-row" style="margin-bottom:14px">
+    <input type="date" id="perapp-start"/>
+    <span style="color:var(--muted);font-size:12px">to</span>
+    <input type="date" id="perapp-end"/>
+    <span style="font-size:11px;color:var(--muted)">Requires both AdMob OAuth and Mintegral credentials</span>
+  </div>
+
+  <!-- Summary stat cards -->
+  <div class="stat-grid" id="perapp-stat-grid" style="display:none;margin-bottom:16px">
+    <div class="stat-card">
+      <div class="stat-source"><div class="stat-source-dot" style="background:var(--admob)"></div>ADMOB TOTAL</div>
+      <div class="stat-value" id="pa-admob-total">—</div>
+      <div class="stat-label">Total revenue</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-source"><div class="stat-source-dot" style="background:var(--amber)"></div>MINTEGRAL TOTAL</div>
+      <div class="stat-value" id="pa-mint-total">—</div>
+      <div class="stat-label">Total UA spend</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-source"><div class="stat-source-dot" style="background:var(--green)"></div>NET PROFIT</div>
+      <div class="stat-value" id="pa-profit">—</div>
+      <div class="stat-label">Revenue − Spend</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-source"><div class="stat-source-dot" style="background:var(--blue)"></div>BLENDED ROAS</div>
+      <div class="stat-value" id="pa-roas">—</div>
+      <div class="stat-label">Revenue ÷ Spend</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-source"><div class="stat-source-dot" style="background:var(--purple)"></div>APPS MATCHED</div>
+      <div class="stat-value" id="pa-matched">—</div>
+      <div class="stat-label">By package name</div>
+    </div>
+  </div>
+
+  <!-- Main comparison table -->
+  <div class="panel">
+    <div class="panel-hdr">
+      <div class="panel-title">Revenue vs Spend by App</div>
+      <span class="panel-tag tag-admob" id="perapp-tag">Awaiting pull</span>
+    </div>
+    <div id="perapp-table-wrap">
+      <div class="empty"><div class="empty-icon">📊</div>Set up both AdMob OAuth and Mintegral credentials, then click Pull Comparison</div>
+    </div>
+  </div>
+
+  <!-- Unmatched apps -->
+  <div class="panel" id="perapp-unmatched-panel" style="display:none;margin-top:14px">
+    <div class="panel-hdr">
+      <div class="panel-title">Unmatched Apps</div>
+      <span class="panel-tag b-muted" id="perapp-unmatched-tag"></span>
+    </div>
+    <div id="perapp-unmatched-wrap"></div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <div class="panel-hdr"><div class="panel-title">API Log</div></div>
+    <div class="log-box" id="perapp-log">Ready.</div>
+  </div>
+</div>
+
+<!-- ── SETTINGS TAB ── -->
+<div id="tab-settings" style="display:none">
+  <div class="page-header">
+    <div><div class="page-title">Settings</div><div class="page-sub">Server setup & connection status</div></div>
+    <div class="hdr-actions">
+      <button class="btn" onclick="loadServerConfig()">↻ Refresh Status</button>
+    </div>
+  </div>
+
+  <!-- Connection status -->
+  <div class="panel" style="margin-bottom:14px">
+    <div class="panel-hdr"><div class="panel-title">Connection Status</div></div>
+    <div style="padding:16px" id="server-status">
+      <span style="color:var(--muted)">Checking server...</span>
+    </div>
+  </div>
+
+  <!-- Server setup instructions -->
+  <div class="creds-panel">
+    <div class="creds-title">🖥 Server Setup (One-time · Done by admin)</div>
+    <div class="creds-sub">Credentials are stored in <code>.env</code> on the server — not in your browser. Team members just open the dashboard URL.</div>
+    <div class="steps">
+      <strong>Step 1 — Fill in .env</strong><br>
+      Open <code>.env</code> (same folder as <code>server.js</code>) and fill in:<br>
+      <code style="display:block;margin:6px 0;padding:8px;background:var(--surface3);border-radius:4px;font-size:11px">
+        MINTEGRAL_API_KEY=your_key<br>
+        MINTEGRAL_ACCESS_KEY=your_access_key<br>
+        ADMOB_CLIENT_ID=your_client_id<br>
+        ADMOB_CLIENT_SECRET=your_secret<br>
+        ADMOB_PUBLISHER_ID=pub-0000000000000000
+      </code>
+      <strong>Step 2 — Start server</strong><br>
+      <code>node server.js</code><br><br>
+      The terminal will show the network URL to share with your team, e.g.:<br>
+      <code>Network: http://192.168.1.10:3747 ← share this with your team</code><br><br>
+      <strong>Step 3 — AdMob OAuth (one-time)</strong><br>
+      Click <em>Get Auth URL</em> below, authorize in browser, paste the code. Tokens are saved in <code>tokens.json</code> on the server and auto-refreshed — no one needs to do this again.
+    </div>
+  </div>
+
+  <!-- AdMob OAuth -->
+  <div class="creds-panel">
+    <div class="creds-title">🔑 AdMob OAuth Setup</div>
+    <div class="creds-sub">Only needed once. Tokens are saved server-side and shared by all team members.</div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+      <button class="btn btn-green" onclick="getAdMobAuthUrl()">Get Auth URL</button>
+      <span id="admob-auth-url-status" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+    <div id="admob-auth-url-box" style="display:none;margin-bottom:12px">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px">1. Open this URL in your browser and sign in with the AdMob account:</div>
+      <div id="admob-auth-url-link" style="font-size:11px;word-break:break-all;padding:8px;background:var(--surface3);border-radius:4px;font-family:var(--font-mono)"></div>
+    </div>
+    <div id="admob-token-section" style="display:none">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px">2. Paste the authorization code from Google:</div>
+      <div style="display:flex;gap:8px">
+        <input id="admob-auth-code" placeholder="Paste code here..." style="flex:1;background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:7px 10px;font-size:12px;color:var(--text);outline:none"/>
+        <button class="btn btn-green" onclick="exchangeAdMobCode()">Connect</button>
+      </div>
+      <div id="admob-exchange-status" style="font-size:12px;margin-top:8px"></div>
+    </div>
+  </div>
+
+  <!-- AI Agent Status -->
+  <div class="creds-panel">
+    <div class="creds-title">🤖 Claude AI Agent Status</div>
+    <div id="anthropic-key-section">
+      <div class="creds-sub" id="anthropic-status-text">Checking AI configuration...</div>
+    </div>
+  </div>
+
+  <!-- Server URL (for team members using network URL) -->
+  <div class="creds-panel">
+    <div class="creds-title">🌐 Server URL</div>
+    <div class="creds-sub">Default: <code>http://localhost:3747</code>. Team members on other computers should change this to the network URL shown when server starts, e.g. <code>http://192.168.1.10:3747</code></div>
+    <div class="field-row">
+      <div class="field field-full"><label>Server URL</label><input id="proxy-url" value="http://localhost:3747"/></div>
+    </div>
+    <button class="btn" onclick="saveProxyUrl()">Save & Reconnect</button>
+    <span id="proxy-url-status" style="font-size:12px;color:var(--muted);margin-left:10px"></span>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+const S = {
+  proxyUrl: localStorage.getItem('oclaw_proxy') || 'https://openclaw.filestechnology.com',
+  admob: { publisherId: '' },   // loaded from server /config
+  mint:  {},                     // loaded from server /config
+  admobData: null,
+  mintData: null,
+  chatHistory: [],
+  // server-reported status
+  admobReady: false,
+  mintegralReady: false,
+  anthropicReady: false,
+};
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+(async function init() {
+  const yesterday = fmtDate(-1);
+  const week      = fmtDate(-7);
+  ['dash-start','admob-start','mint-start','creatives-start','perapp-start'].forEach(id => { const el = document.getElementById(id); if(el) el.value = week; });
+  ['dash-end',  'admob-end',  'mint-end', 'creatives-end',  'perapp-end'  ].forEach(id => { const el = document.getElementById(id); if(el) el.value = yesterday; });
+
+  // Restore proxy URL from localStorage
+  if (S.proxyUrl) { const el = document.getElementById('proxy-url'); if(el) el.value = S.proxyUrl; }
+
+  // Restore sender name
+  const savedSender = localStorage.getItem('oclaw_sender');
+  if (savedSender) { const el = document.getElementById('chat-sender'); if(el) el.value = savedSender; }
+
+  // Load server config (credentials live on server, not in browser)
+  await checkAuth(); // First check auth
+  if (S.authenticated) await loadServerConfig();
+})();
+
+// ── Auth Logic ────────────────────────────────────────────────────────────
+async function checkAuth() {
+  try {
+    const r = await fetch(`${S.proxyUrl}/auth/session`);
+    const d = await r.json();
+    S.authenticated = d.authenticated;
+    if (d.authenticated) {
+      document.getElementById('current-user').innerText = d.username;
+      hideLogin();
+    } else {
+      showLogin();
+    }
+  } catch(e) { console.error('Auth check failed:', e); showLogin(); }
+}
+
+function showLogin() { document.getElementById('login-overlay').style.display = 'flex'; }
+function hideLogin() { document.getElementById('login-overlay').style.display = 'none'; }
+
+async function doLogin(e) {
+  if (e) e.preventDefault();
+  const u = document.getElementById('login-user').value;
+  const p = document.getElementById('login-pass').value;
+  const errEl = document.getElementById('login-error');
+  const btn = document.getElementById('login-btn');
+  
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  btn.innerText = 'Signing in...';
+
+  try {
+    const r = await fetch(`${S.proxyUrl}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u, password: p })
+    });
+    const d = await r.json();
+    if (d.success) {
+      S.authenticated = true;
+      document.getElementById('current-user').innerText = d.username;
+      hideLogin();
+      await loadServerConfig();
+    } else {
+      errEl.innerText = d.error || 'Invalid username or password';
+      errEl.style.display = 'block';
+    }
+  } catch(e) { 
+    errEl.innerText = 'Connection error. Is the server running?';
+    errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.innerText = 'Sign In ↗';
+  }
+}
+
+async function doLogout() {
+  await fetch(`${S.proxyUrl}/auth/logout`);
+  S.authenticated = false;
+  location.reload();
+}
+
+// Wrap all data fetches with a 401 interceptor
+async function apiFetch(path, options = {}) {
+  const r = await fetch(path, options);
+  if (r.status === 401) {
+    S.authenticated = false;
+    showLogin();
+    throw new Error('Unauthorized');
+  }
+  return r;
+}
+
+async function loadServerConfig() {
+  try {
+    const r = await apiFetch(`${S.proxyUrl}/config`);
+    const d = await r.json();
+    S.admob.publisherId = d.publisherId || '';
+    S.admobReady        = d.admobReady;
+    S.mintegralReady    = d.mintegralReady;
+    S.anthropicReady    = d.anthropicReady;  // true if ANTHROPIC_API_KEY set in .env
+
+    // If server has the Anthropic key, no need for users to enter it manually
+    if (d.anthropicReady) {
+      const keySection = document.getElementById('anthropic-status-text');
+      if (keySection) {
+        keySection.innerHTML = '<div style="color:var(--green);font-size:12px">✓ Claude AI key configured in server .env — ready to use</div>';
+      }
+    } else {
+      const keySection = document.getElementById('anthropic-status-text');
+      if (keySection) {
+        keySection.innerHTML = '<div style="color:var(--red);font-size:12px">✗ Claude AI key NOT configured in server .env</div>';
+      }
+    }
+
+    // Update nav status indicators
+    updateNavStatus('admob-status-nav',    d.admobReady    ? 'live' : 'setup', d.admobReady    ? 'Live' : 'Setup');
+    updateNavStatus('mint-status-nav',     d.mintegralReady? 'live' : 'setup', d.mintegralReady? 'Live' : 'Setup');
+    updateNavStatus('perapp-status-nav',   (d.admobReady&&d.mintegralReady)?'live':'setup', (d.admobReady&&d.mintegralReady)?'Ready':'Setup');
+
+    // Update settings status panel
+    const statusEl = document.getElementById('server-status');
+    if (statusEl) {
+      statusEl.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:13px;font-weight:500">AdMob</span>
+            <span class="badge ${d.admobReady?'b-green':'b-muted'}">${d.admobReady?'✓ Connected':'✗ Not connected'}</span>
+            ${!d.hasRefreshToken?'<span style="font-size:11px;color:var(--amber)">→ Complete OAuth setup below</span>':''}
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:13px;font-weight:500">Mintegral</span>
+            <span class="badge ${d.mintegralReady?'b-green':'b-muted'}">${d.mintegralReady?'✓ Configured':'✗ Not configured'}</span>
+            ${!d.mintegralReady?'<span style="font-size:11px;color:var(--amber)">→ Add to .env file</span>':''}
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:13px;font-weight:500">Claude AI</span>
+            <span class="badge ${d.anthropicReady?'b-green':'b-muted'}">${d.anthropicReady?'✓ Configured':'✗ Not configured'}</span>
+            ${!d.anthropicReady?'<span style="font-size:11px;color:var(--amber)">→ Add ANTHROPIC_API_KEY to .env</span>':''}
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">Publisher ID: ${d.publisherId||'Not set'}</div>
+        </div>`;
+    }
+  } catch(e) {
+    console.warn('Could not load server config:', e.message);
+    const statusEl = document.getElementById('server-status');
+    if (statusEl) statusEl.innerHTML = `<span style="color:var(--red)">✗ Cannot reach server at ${S.proxyUrl}</span>`;
+  }
+}
+
+function saveSession() {
+  // Only save non-credential settings to localStorage
+  localStorage.setItem('oclaw_proxy',     S.proxyUrl);
+}
+
+// ═══════════════════════════════════════════════════════
+//  NAV
+// ═══════════════════════════════════════════════════════
+const TABS = ['dashboard','admob','mintegral','agent','creatives','perapp','dailyreport','settings'];
+function showTab(id, el) {
+  TABS.forEach(t => {
+    const panel = document.getElementById('tab-'+t);
+    if (panel) panel.style.display = 'none';
+  });
+  const panel = document.getElementById('tab-'+id);
+  if (panel) panel.style.display = panel.classList.contains('tab-fullheight') ? 'flex' : '';
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  // Start/stop shared chat polling
+  if (id === 'agent') startChatPolling();
+  else stopChatPolling();
+}
+
+// ═══════════════════════════════════════════════════════
+//  PROXY
+// ═══════════════════════════════════════════════════════
+async function checkProxy() {
+  const dot   = document.getElementById('proxy-dot');
+  const label = document.getElementById('proxy-label');
+  const warn  = document.getElementById('proxy-warning');
+  try {
+    const r = await apiFetch(S.proxyUrl + '/', { signal: AbortSignal.timeout(3000) });
+    if (r.ok) {
+      dot.classList.add('live'); label.textContent = 'Online';
+      if (warn) warn.style.display = 'none';
+    } else { throw new Error(); }
+  } catch {
+    dot.classList.remove('live'); label.textContent = 'Offline';
+    if (warn) warn.style.display = '';
+  }
+}
+
+async function saveProxyUrl() {
+  S.proxyUrl = document.getElementById('proxy-url').value.trim().replace(/\/$/,'');
+  saveSession();
+  document.getElementById('proxy-url-status').textContent = 'Saved — reconnecting...';
+  await loadServerConfig();
+  document.getElementById('proxy-url-status').textContent = 'Connected ✓';
+}
+
+// ═══════════════════════════════════════════════════════
+//  ADMOB — OAuth2 Flow
+// ═══════════════════════════════════════════════════════
+function addAdMobLog(msg, cls='') {
+  const box = document.getElementById('admob-log');
+  const ts = new Date().toLocaleTimeString();
+  box.innerHTML += `<div class="${cls}">[${ts}] ${msg}</div>`;
+  box.scrollTop = box.scrollHeight;
+}
+
+async function getAdMobAuthUrl() {
+  try {
+    const r = await apiFetch(`${S.proxyUrl}/admob/auth-url`);
+    const d = await r.json();
+    if (d.error) {
+      document.getElementById('admob-auth-url-status').textContent = '✗ ' + d.error;
+      document.getElementById('admob-auth-url-status').style.color = 'var(--red)';
+      return;
+    }
+    if (d.authUrl) {
+      document.getElementById('admob-auth-url-box').style.display = '';
+      document.getElementById('admob-auth-url-link').textContent = d.authUrl;
+      document.getElementById('admob-token-section').style.display = '';
+      document.getElementById('admob-auth-url-status').textContent = '↑ Open URL above in browser';
+      window.open(d.authUrl, '_blank');
+    }
+  } catch(e) {
+    document.getElementById('admob-auth-url-status').textContent = 'Server error: ' + e.message;
+  }
+}
+
+async function exchangeAdMobCode() {
+  const code = document.getElementById('admob-auth-code').value.trim();
+  if (!code) {
+    document.getElementById('admob-exchange-status').textContent = 'Paste the code from Google first';
+    return;
+  }
+  document.getElementById('admob-exchange-status').textContent = 'Connecting...';
+  try {
+    const r = await apiFetch(`${S.proxyUrl}/admob/token-exchange`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    });
+    const d = await r.json();
+    if (d.success) {
+      document.getElementById('admob-exchange-status').textContent = '✓ ' + d.message;
+      document.getElementById('admob-exchange-status').style.color = 'var(--green)';
+      // Reload server config so status panels update
+      await loadServerConfig();
+    } else {
+      document.getElementById('admob-exchange-status').textContent = '✗ ' + (d.error || JSON.stringify(d));
+      document.getElementById('admob-exchange-status').style.color = 'var(--red)';
+    }
+  } catch(e) {
+    document.getElementById('admob-exchange-status').textContent = 'Error: ' + e.message;
+  }
+}
+
+function showAdMobTokenSection() {
+  // kept for compatibility — no-op in server-side mode
+}
+
+function saveAdMobCreds() {
+  // no-op — credentials are in .env
+}
+
+async function fetchAdMobReport() {
+  if (!S.admobReady) {
+    addAdMobLog('AdMob not connected — check Settings tab or server .env', 'log-err'); return;
+  }
+
+  const startDate  = document.getElementById('admob-start').value || fmtDate(-7);
+  const endDate    = document.getElementById('admob-end').value   || fmtDate(-1);
+  const reportType = document.getElementById('admob-report-type')?.value || 'mediation';
+
+  addAdMobLog(`Pulling AdMob ${reportType} report ${startDate} → ${endDate}...`, 'log-info');
+  document.getElementById('admob-report-wrap').innerHTML = loadingSkel();
+  document.getElementById('admob-data-tag').textContent = 'Loading...';
+  document.getElementById('admob-sources-panel').style.display = 'none';
+
+  const params = new URLSearchParams({
+    startDate, endDate, reportType,
+  });
+
+  try {
+    const r   = await apiFetch(`${S.proxyUrl}/admob/report?${params}`);
+    const res = await r.json();
+
+    // Handle 401 — server will auto-refresh, just retry once
+    if (r.status === 401 || res.type === 'auth_error') {
+      addAdMobLog('Token expired — server is refreshing, retrying...', 'log-warn');
+      await new Promise(r => setTimeout(r, 1500));
+      return fetchAdMobReport();
+    }
+
+    // New response format: { type: 'mediation'|'network', data: [...] }
+    const rawData  = res.data || res;
+    const dataRows = Array.isArray(rawData) ? rawData.filter(x => x.row) : [];
+    const isMed    = (res.type === 'mediation');
+
+    S.admobData = dataRows;
+
+    if (dataRows.length === 0 && (rawData.error || res.error)) {
+      const err = rawData.error || res.error;
+      if (err && err.code === 401 && S.admob.refreshToken) {
+        addAdMobLog('Token expired. Refreshing...', 'log-warn');
+        await refreshAdMobToken();
+        return fetchAdMobReport();
+      }
+      addAdMobLog('API error: ' + JSON.stringify(err), 'log-err');
+      document.getElementById('admob-report-wrap').innerHTML = `<div class="empty">API error: ${JSON.stringify(err)}</div>`;
+      return;
+    }
+
+    renderAdMobTable(dataRows, startDate, endDate, isMed);
+    if (isMed) renderAdMobSourceBreakdown(dataRows);
+    updateDashboardFromAdMob(dataRows);
+    updateNavStatus('admob-status-nav', 'live', isMed ? 'Mediation' : 'Network');
+    updateAgentContext();
+    addAdMobLog(`✓ Got ${dataRows.length} rows · ${isMed ? 'Mediation report (all networks)' : 'Network report (AdMob direct)'}`, 'log-ok');
+
+  } catch(e) {
+    addAdMobLog('Fetch error: ' + e.message, 'log-err');
+    document.getElementById('admob-report-wrap').innerHTML = '<div class="empty">Connection error — is proxy running?</div>';
+  }
+}
+
+async function refreshAdMobToken() {
+  // Server auto-refreshes tokens using the refresh token in tokens.json
+  // This function is kept for compatibility but is a no-op — just wait briefly
+  // and the next API call will use a fresh token from the server
+  await new Promise(r => setTimeout(r, 500));
+  return true;
+}
+
+function renderAdMobTable(rows, startDate, endDate, isMediation = false) {
+  if (!rows.length) {
+    document.getElementById('admob-report-wrap').innerHTML = '<div class="empty">No data returned for this date range</div>';
+    document.getElementById('admob-data-tag').textContent = 'No data';
+    return;
+  }
+
+  const parsed = rows.map(r => {
+    const dims = r.row.dimensionValues || {};
+    const mets = r.row.metricValues || {};
+    return {
+      date:      dims.DATE?.value || '—',
+      app:       dims.APP?.displayLabel || dims.APP?.value || '—',
+      adunit:    dims.AD_UNIT?.displayLabel || dims.AD_UNIT?.value || '',
+      format:    dims.FORMAT?.value || '',
+      adSource:  dims.AD_SOURCE?.displayLabel || dims.AD_SOURCE?.value || '',
+      country:   dims.COUNTRY?.value || '',
+      revenue:   admobEarnings(mets),
+      imps:      parseInt(mets.IMPRESSIONS?.integerValue || 0),
+      clicks:    parseInt(mets.CLICKS?.integerValue || 0),
+      requests:  parseInt(mets.AD_REQUESTS?.integerValue || 0),
+      matched:   parseInt(mets.MATCHED_REQUESTS?.integerValue || 0),
+      ecpm:      admobEcpm(mets),
+      matchRate: admobMatchRate(mets),
+    };
+  });
+
+  parsed.sort((a,b) => b.revenue - a.revenue);
+
+  document.getElementById('admob-data-tag').textContent = `${parsed.length} rows · ${isMediation ? 'All networks' : 'AdMob only'} · ${startDate} → ${endDate}`;
+  document.getElementById('admob-report-wrap').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Date</th><th>App</th>
+        ${isMediation ? '<th>Ad Network</th>' : ''}
+        <th>Format</th>
+        <th style="text-align:right">Revenue</th>
+        <th style="text-align:right">Impressions</th>
+        <th style="text-align:right">eCPM</th>
+        <th style="text-align:right">Fill %</th>
+      </tr></thead>
+      <tbody>${parsed.map(r=>`<tr>
+        <td style="font-family:var(--font-mono);font-size:11px">${r.date}</td>
+        <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px">${r.app}</td>
+        ${isMediation ? `<td><span class="badge b-muted" style="font-size:10px">${r.adSource||'—'}</span></td>` : ''}
+        <td><span class="badge b-muted">${r.format||'—'}</span></td>
+        <td style="text-align:right;font-weight:500;color:var(--admob)">$${r.revenue.toFixed(4)}</td>
+        <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${r.imps.toLocaleString()}</td>
+        <td style="text-align:right;font-family:var(--font-mono);font-size:12px">$${r.ecpm.toFixed(2)}</td>
+        <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${r.matchRate.toFixed(1)}%</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+}
+
+// ── Mediation network breakdown ──────────────────────────────────────────────
+function renderAdMobSourceBreakdown(rows) {
+  const bySource = {};
+  rows.forEach(r => {
+    const dims = r.row.dimensionValues || {};
+    const mets = r.row.metricValues || {};
+    const src  = dims.AD_SOURCE?.displayLabel || dims.AD_SOURCE?.value || 'Unknown';
+    if (!bySource[src]) bySource[src] = { revenue:0, imps:0, clicks:0, requests:0, matched:0 };
+    bySource[src].revenue  += admobEarnings(mets);
+    bySource[src].imps     += parseInt(mets.IMPRESSIONS?.integerValue || 0);
+    bySource[src].clicks   += parseInt(mets.CLICKS?.integerValue || 0);
+    bySource[src].requests += parseInt(mets.AD_REQUESTS?.integerValue || 0);
+    bySource[src].matched  += parseInt(mets.MATCHED_REQUESTS?.integerValue || 0);
+  });
+
+  const sorted = Object.entries(bySource).sort((a,b) => b[1].revenue - a[1].revenue);
+  const totalRev = sorted.reduce((s,[,d]) => s + d.revenue, 0);
+
+  if (!sorted.length) return;
+
+  document.getElementById('admob-sources-panel').style.display = '';
+  document.getElementById('admob-sources-tag').textContent = `${sorted.length} networks`;
+
+  // Network color map
+  const netColors = {
+    'admob network': '#ea4335', 'meta audience network': '#1877f2',
+    'unity ads': '#333', 'applovin': '#f70', 'ironsource': '#6c3483',
+    'vungle': '#e91e63', 'chartboost': '#ff6b00', 'mintegral': '#00d68f',
+    'pangle': '#1890ff', 'google bidding': '#4285f4',
+  };
+  const getColor = name => netColors[name.toLowerCase()] || 'var(--muted)';
+
+  document.getElementById('admob-sources-wrap').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Ad Network</th>
+        <th style="text-align:right">Revenue</th>
+        <th style="text-align:right">Share</th>
+        <th style="text-align:right">Impressions</th>
+        <th style="text-align:right">eCPM</th>
+        <th style="text-align:right">Fill %</th>
+      </tr></thead>
+      <tbody>${sorted.map(([src, d]) => {
+        const share = totalRev > 0 ? (d.revenue/totalRev*100) : 0;
+        const ecpm  = d.imps > 0 ? d.revenue/d.imps*1000 : 0;
+        const fill  = d.requests > 0 ? (d.matched/d.requests*100) : 0;
+        return `<tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:7px">
+              <div style="width:8px;height:8px;border-radius:50%;background:${getColor(src)};flex-shrink:0"></div>
+              <span style="font-size:12.5px">${src}</span>
+            </div>
+          </td>
+          <td style="text-align:right;font-weight:500;color:var(--green)">$${d.revenue.toFixed(2)}</td>
+          <td style="text-align:right">
+            <div style="display:flex;align-items:center;gap:6px;justify-content:flex-end">
+              <div style="width:50px;height:4px;background:var(--surface3);border-radius:2px;overflow:hidden">
+                <div style="width:${share.toFixed(1)}%;height:100%;background:${getColor(src)}"></div>
+              </div>
+              <span style="font-size:11px;font-family:var(--font-mono);min-width:36px;text-align:right">${share.toFixed(1)}%</span>
+            </div>
+          </td>
+          <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${d.imps.toLocaleString()}</td>
+          <td style="text-align:right;font-family:var(--font-mono);font-size:12px">$${ecpm.toFixed(2)}</td>
+          <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${fill.toFixed(1)}%</td>
+        </tr>`;
+      }).join('')}
+      <tr style="border-top:0.5px solid var(--border2);font-weight:500">
+        <td>Total</td>
+        <td style="text-align:right;color:var(--green)">$${totalRev.toFixed(2)}</td>
+        <td style="text-align:right">100%</td>
+        <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${sorted.reduce((s,[,d])=>s+d.imps,0).toLocaleString()}</td>
+        <td style="text-align:right">—</td>
+        <td style="text-align:right">—</td>
+      </tr>
+      </tbody>
+    </table>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  MINTEGRAL
+// ═══════════════════════════════════════════════════════
+function addMintLog(msg, cls='') {
+  const box = document.getElementById('mint-log');
+  const ts = new Date().toLocaleTimeString();
+  box.innerHTML += `<div class="${cls}">[${ts}] ${msg}</div>`;
+  box.scrollTop = box.scrollHeight;
+}
+
+function saveMintCreds() {
+  // Credentials are now in server .env — this is a no-op
+  addMintLog('Mintegral credentials are configured in server .env file.', 'log-info');
+}
+
+async function fetchMintegralReport() {
+  if (!S.mintegralReady) {
+    addMintLog('Mintegral not configured — add credentials to server .env file', 'log-err'); return;
+  }
+
+  const startDate = document.getElementById('mint-start').value || fmtDate(-7);
+  const endDate   = document.getElementById('mint-end').value   || fmtDate(-1);
+  const groupBy   = document.getElementById('mint-group').value || 'date,app_id';
+
+  if (endDate >= fmtDate(0)) {
+    addMintLog('⚠ End date is today — Mintegral only has data for completed days. Changing to yesterday.', 'log-warn');
+    document.getElementById('mint-end').value = fmtDate(-1);
+  }
+  const safeEnd = endDate >= fmtDate(0) ? fmtDate(-1) : endDate;
+
+  addMintLog(`Pulling Mintegral report ${startDate} → ${safeEnd}...`, 'log-info');
+  document.getElementById('mint-report-wrap').innerHTML = loadingSkel();
+  document.getElementById('mint-data-tag').textContent = 'Loading...';
+
+  const params = new URLSearchParams({
+    startDate:  startDate.replace(/-/g,''),
+    endDate:    safeEnd.replace(/-/g,''),
+    groupBy,
+  });
+
+  try {
+    const r = await apiFetch(`${S.proxyUrl}/mintegral/report?${params}`);
+    const d = await r.json();
+
+    if (d.code !== 'ok' && d.code !== 200) {
+      const errMsg = d.msg || d.message || `code=${d.code}`;
+      addMintLog('API error: ' + errMsg, 'log-err');
+      document.getElementById('mint-report-wrap').innerHTML = `<div class="empty">API error: ${errMsg}</div>`;
+      return;
+    }
+
+    const rows = d.data?.lists || d.lists || d.data || [];
+    const totalCount = d.total_count || d.data?.total_count || d.data?.total || rows.length;
+    S.mintData = Array.isArray(rows) ? rows : [];
+
+    // Debug: log response shape so we can see exactly what Mintegral returned
+    addMintLog(`Response keys: ${Object.keys(d).join(', ')} | data keys: ${d.data ? Object.keys(d.data).join(', ') : 'none'} | rows type: ${Array.isArray(rows)?'array('+rows.length+')':typeof rows}`, 'log-info');
+
+    renderMintegralTable(rows, startDate, safeEnd, totalCount);
+    updateDashboardFromMint(rows);
+    updateNavStatus('mint-status-nav', 'live', 'Live');
+    updateAgentContext();
+    addMintLog(`✓ Got ${rows.length} rows (${totalCount} total)`, 'log-ok');
+
+  } catch(e) {
+    addMintLog('Fetch error: ' + e.message + ' — is proxy running?', 'log-err');
+    document.getElementById('mint-report-wrap').innerHTML = '<div class="empty">Connection error — is proxy running?</div>';
+  }
+}
+
+function renderMintegralTable(rows, startDate, endDate, total) {
+  if (!rows.length) {
+    document.getElementById('mint-report-wrap').innerHTML = '<div class="empty">No data returned for this date range</div>';
+    document.getElementById('mint-data-tag').textContent = 'No data';
+    return;
+  }
+
+  rows.sort((a,b) => (b.cost||b.spend||0) - (a.cost||a.spend||0));
+
+  document.getElementById('mint-data-tag').textContent = `${rows.length} rows · ${startDate} → ${endDate}`;
+  document.getElementById('mint-report-wrap').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Date</th>
+        <th>App / Offer</th>
+        <th>Package Name</th>
+        <th style="text-align:right">Spend</th>
+        <th style="text-align:right">Installs</th>
+        <th style="text-align:right">CPI</th>
+        <th style="text-align:right">Clicks</th>
+        <th style="text-align:right">Impressions</th>
+        <th style="text-align:right">CTR</th>
+        <th style="text-align:right">CVR</th>
+      </tr></thead>
+      <tbody>${rows.map(r => {
+        const offerName = r.offer_name || r.uuid || r.app_id || r.campaign_id || '—';
+        const pkg       = r.package_name || '';
+        const spend     = r.cost || r.spend || 0;
+        const installs  = r.install || r.installs || 0;
+        const cpi       = installs > 0 ? spend / installs : 0;
+        return `<tr>
+          <td style="font-family:var(--font-mono);font-size:11px">${r.date||'—'}</td>
+          <td>
+            <div style="font-size:12px;font-weight:500;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${offerName}">${offerName}</div>
+            ${r.offer_id?`<div style="font-size:10px;color:var(--muted);font-family:var(--font-mono)">ID: ${r.offer_id}</div>`:''}
+          </td>
+          <td style="font-family:var(--font-mono);font-size:10px;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${pkg}">${pkg||'—'}</td>
+          <td style="text-align:right;font-weight:500;color:var(--amber)">$${spend.toFixed(2)}</td>
+          <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${installs.toLocaleString()}</td>
+          <td style="text-align:right;font-family:var(--font-mono);font-size:12px">$${cpi.toFixed(2)}</td>
+          <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${(r.click||r.clicks||0).toLocaleString()}</td>
+          <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${(r.impression||r.impressions||0).toLocaleString()}</td>
+          <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${parseFloat(r.ctr||0).toFixed(2)}%</td>
+          <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${parseFloat(r.cvr||0).toFixed(2)}%</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  DASHBOARD AGGREGATION
+// ═══════════════════════════════════════════════════════
+function updateDashboardFromAdMob(rows) {
+  const totalRev  = rows.reduce((s,r) => s + admobEarnings(r.row?.metricValues), 0);
+  const totalImps = rows.reduce((s,r) => s + parseInt(r.row?.metricValues?.IMPRESSIONS?.integerValue||0), 0);
+  const avgEcpm   = totalImps > 0 ? (totalRev / totalImps * 1000) : 0;
+
+  document.getElementById('sv-admob-rev').textContent = '$' + totalRev.toFixed(2);
+  document.getElementById('sd-admob-rev').textContent = totalImps.toLocaleString() + ' imps';
+  document.getElementById('sd-admob-rev').className = 'stat-delta delta-up';
+  updateCombinedStats();
+  renderDashboardAdMobTable(rows);
+}
+
+function updateDashboardFromMint(rows) {
+  const totalSpend    = rows.reduce((s,r) => s + (r.cost||r.spend||0), 0);
+  const totalInstalls = rows.reduce((s,r) => s + (r.install||r.installs||0), 0);
+  const avgCpi        = totalInstalls > 0 ? totalSpend / totalInstalls : 0;
+
+  document.getElementById('sv-mint-rev').textContent = '$' + totalSpend.toFixed(2);
+  document.getElementById('sd-mint-rev').textContent = totalInstalls.toLocaleString() + ' installs';
+  document.getElementById('sd-mint-rev').className = 'stat-delta delta-up';
+
+  // CPI stat card
+  document.getElementById('sv-ecpm').textContent = '$' + avgCpi.toFixed(2);
+  document.getElementById('sd-ecpm').textContent = 'Cost per install';
+  document.getElementById('sd-ecpm').className = 'stat-delta delta-neutral';
+
+  // Installs stat card
+  document.getElementById('sv-imps').textContent = totalInstalls.toLocaleString();
+  document.getElementById('sd-imps').textContent = 'from Mintegral UA';
+  document.getElementById('sd-imps').className = 'stat-delta delta-up';
+
+  updateCombinedStats();
+  renderDashboardMintTable(rows);
+}
+
+function updateCombinedStats() {
+  const admobRev    = parseAdMobTotal();
+  const mintSpend   = parseMintTotal();
+  const profit      = admobRev - mintSpend;
+  const roas        = mintSpend > 0 ? admobRev / mintSpend : 0;
+
+  if (admobRev > 0 || mintSpend > 0) {
+    document.getElementById('sv-total').textContent = '$' + admobRev.toFixed(2);
+    document.getElementById('sd-total').textContent = mintSpend > 0
+      ? `ROAS ${roas.toFixed(2)}x · Profit $${profit.toFixed(2)}`
+      : 'AdMob revenue';
+    document.getElementById('sd-total').className = 'stat-delta ' + (profit >= 0 ? 'delta-up' : 'delta-down');
+  }
+
+  renderCombinedTable();
+  document.getElementById('dash-sub').textContent = `Last refreshed ${new Date().toLocaleTimeString()}`;
+}
+
+// ── AdMob revenue helper — works for both network (microsValue) and mediation (decimal_value) ──
+function admobEarnings(metricValues) {
+  const e = metricValues?.ESTIMATED_EARNINGS;
+  if (!e) return 0;
+  // Mediation report returns decimal_value (already in currency units)
+  if (e.decimal_value !== undefined && e.decimal_value !== null) return parseFloat(e.decimal_value) || 0;
+  // Network report returns microsValue (divide by 1,000,000)
+  if (e.microsValue !== undefined && e.microsValue !== null) return parseFloat(e.microsValue) / 1e6 || 0;
+  // Fallback
+  return parseFloat(e.doubleValue || e.integerValue || 0);
+}
+
+function admobEcpm(metricValues) {
+  const m = metricValues;
+  // Mediation uses OBSERVED_ECPM, network uses IMPRESSION_RPM
+  return parseFloat(m?.OBSERVED_ECPM?.doubleValue || m?.IMPRESSION_RPM?.doubleValue || 0);
+}
+
+function admobMatchRate(metricValues) {
+  const m = metricValues;
+  // Mediation has MATCH_RATE as doubleValue (percentage 0-1), network computes from requests
+  if (m?.MATCH_RATE?.doubleValue !== undefined) return parseFloat(m.MATCH_RATE.doubleValue) * 100;
+  const req = parseInt(m?.AD_REQUESTS?.integerValue || 0);
+  const mat = parseInt(m?.MATCHED_REQUESTS?.integerValue || 0);
+  return req > 0 ? (mat / req * 100) : 0;
+}
+
+function parseAdMobTotal() {
+  if (!S.admobData) return 0;
+  return S.admobData.reduce((s,r) => s + admobEarnings(r.row?.metricValues), 0);
+}
+function parseMintTotal() {
+  if (!S.mintData) return 0;
+  return S.mintData.reduce((s,r) => s + (r.cost||r.spend||0), 0);
+}
+
+function renderDashboardAdMobTable(rows) {
+  // Aggregate by ad source (mediation) — falls back to app if no ad source
+  const bySource = {};
+  rows.forEach(r => {
+    const dims = r.row?.dimensionValues || {};
+    const src  = dims.AD_SOURCE?.displayLabel || dims.AD_SOURCE?.value || null;
+    const app  = dims.APP?.displayLabel || dims.APP?.value || 'Unknown';
+    const key  = src || app;
+    if (!bySource[key]) bySource[key] = { revenue:0, imps:0, isSource: !!src };
+    bySource[key].revenue += admobEarnings(r.row?.metricValues);
+    bySource[key].imps    += parseInt(r.row?.metricValues?.IMPRESSIONS?.integerValue||0);
+  });
+  const sorted = Object.entries(bySource).sort((a,b)=>b[1].revenue-a[1].revenue);
+  const total  = sorted.reduce((s,[,d])=>s+d.revenue,0);
+
+  const netColors = {
+    'admob network':'#ea4335','meta audience network':'#1877f2','unity ads':'#555',
+    'applovin':'#f70','ironsource':'#6c3483','mintegral':'#00d68f','pangle':'#1890ff',
+  };
+  const getCol = n => netColors[n.toLowerCase()] || 'var(--muted2)';
+
+  document.getElementById('admob-table-wrap').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>${sorted.some(([,d])=>d.isSource)?'Ad Network':'App'}</th>
+        <th style="text-align:right">Revenue</th>
+        <th style="text-align:right">Share</th>
+        <th style="text-align:right">Impressions</th>
+        <th style="text-align:right">eCPM</th>
+      </tr></thead>
+      <tbody>${sorted.map(([key,d])=>`<tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px">
+            ${d.isSource?`<div style="width:7px;height:7px;border-radius:50%;background:${getCol(key)};flex-shrink:0"></div>`:''}
+            <span style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px">${key}</span>
+          </div>
+        </td>
+        <td style="text-align:right;color:var(--admob);font-weight:500">$${d.revenue.toFixed(2)}</td>
+        <td style="text-align:right;font-size:11px;font-family:var(--font-mono)">${total>0?(d.revenue/total*100).toFixed(1):'—'}%</td>
+        <td style="text-align:right;font-size:12px;font-family:var(--font-mono)">${d.imps.toLocaleString()}</td>
+        <td style="text-align:right;font-size:12px;font-family:var(--font-mono)">$${d.imps>0?(d.revenue/d.imps*1000).toFixed(2):'—'}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+}
+
+function renderDashboardMintTable(rows) {
+  const byApp = {};
+  rows.forEach(r => {
+    const key  = r.offer_name || r.uuid || r.app_id || r.campaign_id || 'Unknown';
+    const pkg  = r.package_name || '';
+    if (!byApp[key]) byApp[key] = { spend:0, installs:0, clicks:0, pkg };
+    byApp[key].spend    += r.cost||r.spend||0;
+    byApp[key].installs += r.install||r.installs||0;
+    byApp[key].clicks   += r.click||r.clicks||0;
+  });
+  const sorted = Object.entries(byApp).sort((a,b)=>b[1].spend-a[1].spend);
+
+  document.getElementById('mint-table-wrap').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>App / Offer</th>
+        <th style="text-align:right">Spend</th>
+        <th style="text-align:right">Installs</th>
+        <th style="text-align:right">CPI</th>
+      </tr></thead>
+      <tbody>${sorted.map(([name,d])=>`<tr>
+        <td>
+          <div style="font-size:12px;font-weight:500;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${name}">${name}</div>
+          ${d.pkg?`<div style="font-size:10px;color:var(--muted);font-family:var(--font-mono)">${d.pkg}</div>`:''}
+        </td>
+        <td style="text-align:right;color:var(--amber);font-weight:500">$${d.spend.toFixed(2)}</td>
+        <td style="text-align:right;font-size:12px;font-family:var(--font-mono)">${d.installs.toLocaleString()}</td>
+        <td style="text-align:right;font-size:12px;font-family:var(--font-mono)">$${d.installs>0?(d.spend/d.installs).toFixed(2):'—'}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+}
+
+function renderCombinedTable() {
+  if (!S.admobData && !S.mintData) return;
+  const admobRev   = parseAdMobTotal();
+  const mintSpend  = parseMintTotal();
+  const admobImps  = S.admobData ? S.admobData.reduce((s,r)=>s+parseInt(r.row?.metricValues?.IMPRESSIONS?.integerValue||0),0) : 0;
+  const mintInstalls = S.mintData ? S.mintData.reduce((s,r)=>s+(r.install||r.installs||0),0) : 0;
+  const profit     = admobRev - mintSpend;
+  const roas       = mintSpend > 0 ? (admobRev / mintSpend) : 0;
+  const roasColor  = roas >= 1.2 ? 'var(--green)' : roas >= 1.0 ? 'var(--amber)' : 'var(--red)';
+
+  document.getElementById('combined-table-wrap').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Network / Metric</th>
+        <th style="text-align:right">Value</th>
+        <th style="text-align:right">Detail</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="badge" style="background:var(--admob-bg);color:var(--admob)">AdMob</span> Revenue</td>
+          <td style="text-align:right;font-weight:500;color:var(--green)">$${admobRev.toFixed(2)}</td>
+          <td style="text-align:right;font-size:12px;color:var(--muted)">${admobImps.toLocaleString()} impressions</td>
+        </tr>
+        <tr>
+          <td><span class="badge" style="background:var(--mint-bg);color:var(--mint)">Mintegral</span> UA Spend</td>
+          <td style="text-align:right;font-weight:500;color:var(--amber)">$${mintSpend.toFixed(2)}</td>
+          <td style="text-align:right;font-size:12px;color:var(--muted)">${mintInstalls.toLocaleString()} installs · CPI $${mintInstalls>0?(mintSpend/mintInstalls).toFixed(2):'—'}</td>
+        </tr>
+        <tr style="border-top:0.5px solid var(--border2)">
+          <td style="font-weight:500">ROAS</td>
+          <td style="text-align:right;font-weight:600;color:${roasColor}">${roas.toFixed(2)}x</td>
+          <td style="text-align:right;font-size:12px;color:var(--muted)">${roas>=1.2?'✅ Profitable':roas>=1.0?'⚠ Break-even':'❌ Unprofitable'}</td>
+        </tr>
+        <tr>
+          <td style="font-weight:500">Gross Profit</td>
+          <td style="text-align:right;font-weight:600;color:${profit>=0?'var(--green)':'var(--red)'}">$${profit.toFixed(2)}</td>
+          <td style="text-align:right;font-size:12px;color:var(--muted)">Margin ${admobRev>0?((profit/admobRev)*100).toFixed(1):'—'}%</td>
+        </tr>
+      </tbody>
+    </table>`;
+}
+
+function refreshAll() {
+  const start = document.getElementById('dash-start').value;
+  const end   = document.getElementById('dash-end').value;
+  if (start) { document.getElementById('admob-start').value = start; document.getElementById('mint-start').value = start; }
+  if (end)   { document.getElementById('admob-end').value = end;     document.getElementById('mint-end').value = end; }
+  if (S.admobReady) fetchAdMobReport();
+  if (S.mintegralReady) fetchMintegralReport();
+}
+
+// ═══════════════════════════════════════════════════════
+//  AGENT
+// ═══════════════════════════════════════════════════════
+function updateAgentContext() {
+  const admobRev     = parseAdMobTotal().toFixed(2);
+  const mintSpend    = parseMintTotal().toFixed(2);
+  const admobImps    = S.admobData ? S.admobData.reduce((s,r)=>s+parseInt(r.row?.metricValues?.IMPRESSIONS?.integerValue||0),0) : 0;
+  const mintInstalls = S.mintData  ? S.mintData.reduce((s,r)=>s+(r.install||r.installs||0),0) : 0;
+  const roas         = parseFloat(mintSpend) > 0 ? (parseFloat(admobRev)/parseFloat(mintSpend)).toFixed(2) : 'N/A';
+  document.getElementById('agent-context-summary').innerHTML =
+    `${S.admobData?'✅':'⬜'} AdMob revenue: <strong>$${admobRev}</strong> · ${admobImps.toLocaleString()} imps<br>` +
+    `${S.mintData ?'✅':'⬜'} Mintegral UA spend: <strong>$${mintSpend}</strong> · ${mintInstalls.toLocaleString()} installs<br>` +
+    `${S.admobData&&S.mintData?'✅':'⬜'} ROAS: <strong>${roas}x</strong> · Profit: <strong>$${(parseFloat(admobRev)-parseFloat(mintSpend)).toFixed(2)}</strong>`;
+}
+
+function buildAgentSystem() {
+  const admobRev     = parseAdMobTotal();
+  const mintSpend    = parseMintTotal();
+  const admobImps    = S.admobData ? S.admobData.reduce((s,r)=>s+parseInt(r.row?.metricValues?.IMPRESSIONS?.integerValue||0),0) : 0;
+  const mintInstalls = S.mintData  ? S.mintData.reduce((s,r)=>s+(r.install||r.installs||0),0) : 0;
+  const mintClicks   = S.mintData  ? S.mintData.reduce((s,r)=>s+(r.click||r.clicks||0),0) : 0;
+  const avgCpi       = mintInstalls > 0 ? mintSpend/mintInstalls : 0;
+  const roas         = mintSpend > 0 ? admobRev/mintSpend : 0;
+  const profit       = admobRev - mintSpend;
+
+  let mintDetail = '';
+  if (S.mintData && S.mintData.length) {
+    const byApp = {};
+    S.mintData.forEach(r => {
+      const app = r.app_id || r.campaign_id || 'Unknown';
+      if (!byApp[app]) byApp[app] = { spend:0, installs:0, clicks:0 };
+      byApp[app].spend    += r.cost||r.spend||0;
+      byApp[app].installs += r.install||r.installs||0;
+      byApp[app].clicks   += r.click||r.clicks||0;
+    });
+    mintDetail = Object.entries(byApp).sort((a,b)=>b[1].spend-a[1].spend).slice(0,5)
+      .map(([app,d])=>`  App ${app}: spend $${d.spend.toFixed(2)}, installs ${d.installs}, CPI $${d.installs>0?(d.spend/d.installs).toFixed(2):'—'}`)
+      .join('\n');
+  }
+
+  let admobDetail = '';
+  if (S.admobData && S.admobData.length) {
+    const byApp = {};
+    S.admobData.forEach(r => {
+      const app = r.row?.dimensionValues?.APP?.displayLabel || 'Unknown';
+      if (!byApp[app]) byApp[app] = { rev:0, imps:0 };
+      byApp[app].rev  += admobEarnings(r.row?.metricValues);
+      byApp[app].imps += parseInt(r.row?.metricValues?.IMPRESSIONS?.integerValue||0);
+    });
+    admobDetail = Object.entries(byApp).sort((a,b)=>b[1].rev-a[1].rev).slice(0,5)
+      .map(([app,d])=>`  ${app}: $${d.rev.toFixed(2)} revenue, ${d.imps.toLocaleString()} imps, eCPM $${d.imps>0?(d.rev/d.imps*1000).toFixed(2):'—'}`)
+      .join('\n');
+  }
+
+  return `You are OpenClaw, an expert mobile game UA and monetization profitability analyst.
+
+SETUP: AdMob is the AD MONETIZATION platform (revenue in). Mintegral is the UA platform (spend out).
+
+LIVE DATA:
+
+AdMob (Ad Revenue):
+  Total Revenue: $${admobRev.toFixed(2)}
+  Total Impressions: ${admobImps.toLocaleString()}
+  Blended eCPM: $${admobImps>0?(admobRev/admobImps*1000).toFixed(2):'N/A'}
+${admobDetail ? 'By app:\n'+admobDetail : '  (No AdMob data pulled yet)'}
+
+Mintegral (UA Spend):
+  Total Spend: $${mintSpend.toFixed(2)}
+  Total Installs: ${mintInstalls.toLocaleString()}
+  Total Clicks: ${mintClicks.toLocaleString()}
+  Avg CPI: $${avgCpi.toFixed(2)}
+${mintDetail ? 'By app:\n'+mintDetail : '  (No Mintegral data pulled yet)'}
+
+Profitability:
+  ROAS: ${roas.toFixed(2)}x (AdMob Revenue / Mintegral Spend)
+  Gross Profit: $${profit.toFixed(2)}
+  Margin: ${admobRev>0?((profit/admobRev)*100).toFixed(1):'—'}%
+  Status: ${roas>=1.2?'Profitable ✅':roas>=1.0?'Break-even ⚠':'Unprofitable ❌'}
+
+Rules: ROAS < 1.0 = losing money. ROAS 1.0–1.2 = watch closely. ROAS > 1.2 = healthy.
+Be concise, data-driven, give specific actionable recommendations on UA scaling or monetization.`;
+}
+
+async function sendChat() {
+  const input  = document.getElementById('chat-input');
+  const msg    = input.value.trim();
+  const sender = document.getElementById('chat-sender')?.value.trim() || 'Team Member';
+  if (!msg) return;
+  input.value = '';
+  input.disabled = true;
+
+  // Optimistic local display
+  appendMsg('user', msg, sender);
+
+  try {
+    const payload = {
+      message: msg,
+      sender,
+      system:  buildAgentSystem(),
+      history: S.chatHistory,
+    };
+
+    showTyping();
+    const r = await apiFetch(`${S.proxyUrl}/chat/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json();
+    document.getElementById('typing')?.remove();
+
+    if (d.agentMsg) {
+      // Update local history for context
+      S.chatHistory.push({ role:'user', content: msg });
+      S.chatHistory.push({ role:'assistant', content: d.agentMsg.content });
+      // Update lastPollId so we don't re-render this message on next poll
+      if (d.agentMsg.id) S._lastMsgId = d.agentMsg.id;
+      // Render agent reply
+      appendMsg('assistant', d.agentMsg.content, 'OpenClaw Agent', d.agentMsg.timestamp);
+    }
+  } catch(e) {
+    document.getElementById('typing')?.remove();
+    appendMsg('assistant', 'Error: ' + e.message, 'OpenClaw Agent');
+  }
+  input.disabled = false;
+  input.focus();
+}
+
+function quickAsk(msg) {
+  document.getElementById('chat-input').value = msg;
+  sendChat();
+}
+
+function appendMsg(role, text, sender, timestamp) {
+  const c   = document.getElementById('chat-msgs');
+  const d   = document.createElement('div');
+  d.className = 'msg-row';
+  const ts  = timestamp ? new Date(timestamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '';
+  const who = sender || (role === 'user' ? 'You' : 'OpenClaw Agent');
+  d.innerHTML = `
+    <div class="msg-who" style="display:flex;align-items:center;gap:8px">
+      <span>${who}</span>
+      ${ts ? `<span style="font-size:10px;color:var(--muted);font-weight:400">${ts}</span>` : ''}
+    </div>
+    <div class="msg ${role==='user'?'msg-user':'msg-agent'}">${text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>`;
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+
+function showTyping() {
+  const c = document.getElementById('chat-msgs');
+  const d = document.createElement('div'); d.id='typing'; d.className='msg-row';
+  d.innerHTML = `<div class="msg-who">OpenClaw Agent</div><div class="msg msg-agent"><div class="dot-anim"><span></span><span></span><span></span></div></div>`;
+  c.appendChild(d); c.scrollTop=c.scrollHeight;
+}
+
+// ── Shared chat polling ───────────────────────────────────────────────────────
+if (!S._lastMsgId) S._lastMsgId = 0;
+
+async function pollChat() {
+  try {
+    const r = await apiFetch(`${S.proxyUrl}/chat/messages?since=${S._lastMsgId}`);
+    const d = await r.json();
+    if (d.messages && d.messages.length > 0) {
+      d.messages.forEach(m => {
+        // Don't re-render messages the current user just sent (already shown optimistically)
+        appendMsg(m.role, m.content, m.sender, m.timestamp);
+        // Keep local history in sync for context
+        S.chatHistory.push({ role: m.role, content: m.content });
+        // Cap history to last 20 messages to avoid token overflow
+        if (S.chatHistory.length > 20) S.chatHistory = S.chatHistory.slice(-20);
+      });
+      S._lastMsgId = d.lastId;
+    }
+  } catch(e) { /* silent — server might be temporarily busy */ }
+}
+
+// Load full history on tab open, then poll every 5s
+async function loadChatHistory() {
+  try {
+    const r = await apiFetch(`${S.proxyUrl}/chat/messages?since=0`);
+    const d = await r.json();
+    if (d.messages && d.messages.length > 0) {
+      // Clear welcome message
+      document.getElementById('chat-msgs').innerHTML = '';
+      d.messages.forEach(m => appendMsg(m.role, m.content, m.sender, m.timestamp));
+      S._lastMsgId = d.lastId;
+      // Build local history from last 20 messages for context
+      S.chatHistory = d.messages.slice(-20).map(m => ({ role: m.role, content: m.content }));
+    }
+  } catch(e) { /* server not ready yet */ }
+}
+
+// Start polling when agent tab is visible
+let _chatPollInterval = null;
+function startChatPolling() {
+  if (_chatPollInterval) return;
+  loadChatHistory();
+  _chatPollInterval = setInterval(pollChat, 5000);
+}
+function stopChatPolling() {
+  if (_chatPollInterval) { clearInterval(_chatPollInterval); _chatPollInterval = null; }
+}
+
+async function clearSharedChat() {
+  if (!confirm('Clear all shared conversation history for everyone?')) return;
+  await apiFetch(`${S.proxyUrl}/chat/clear`, { method: 'POST' });
+  S.chatHistory = [];
+  S._lastMsgId  = 0;
+  document.getElementById('chat-msgs').innerHTML = `<div class="msg-row"><div class="msg-who">OpenClaw Agent</div><div class="msg msg-agent">Conversation cleared. Ask me anything about your revenue data.</div></div>`;
+}
+
+function saveSender() {
+  const name = document.getElementById('chat-sender')?.value.trim();
+  if (name) localStorage.setItem('oclaw_sender', name);
+}
+
+// Legacy clearChat kept for compatibility
+function clearChat() { clearSharedChat(); }
+function callClaude() { sendChat(); }
+
+
+// ═══════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════
+function fmtDate(offset) {
+  const d = new Date(); d.setDate(d.getDate()+offset);
+  return d.toISOString().slice(0,10);
+}
+function pct(a,b) { return b>0 ? (a/b*100).toFixed(1) : '0.0'; }
+function updateNavStatus(id, cls, text) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = 'nav-status ns-'+cls;
+  el.textContent = text;
+}
+function loadingSkel() {
+  return `<div style="padding:12px;display:flex;flex-direction:column;gap:8px">
+    ${[90,75,85,65,80].map(w=>`<div class="skel" style="height:14px;width:${w}%"></div>`).join('')}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  DAILY REPORT ENGINE
+// ═══════════════════════════════════════════════════════
+
+// Report history stored in localStorage (persists across sessions)
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem('oclaw_reports') || '[]'); } catch { return []; }
+}
+function saveHistory(hist) {
+  try { localStorage.setItem('oclaw_reports', JSON.stringify(hist.slice(0, 60))); } catch {}
+}
+
+// Schedule state
+let scheduleInterval = null;
+let scheduleEnabled = false;
+
+function toggleSchedule() {
+  scheduleEnabled = !scheduleEnabled;
+  const tog = document.getElementById('schedule-toggle');
+  const lbl = document.getElementById('schedule-toggle-label');
+  tog.classList.toggle('on', scheduleEnabled);
+  lbl.textContent = scheduleEnabled ? 'On' : 'Off';
+  if (scheduleEnabled) startSchedule(); else stopSchedule();
+  saveSchedule();
+  updateScheduleLabel();
+}
+
+function saveSchedule() {
+  const cfg = {
+    enabled: scheduleEnabled,
+    time: document.getElementById('schedule-time').value,
+    tz: document.getElementById('schedule-tz').value,
+    compare: document.getElementById('schedule-compare').value,
+  };
+  localStorage.setItem('oclaw_schedule', JSON.stringify(cfg));
+  updateScheduleLabel();
+}
+
+function loadSchedule() {
+  try {
+    const cfg = JSON.parse(localStorage.getItem('oclaw_schedule') || '{}');
+    if (cfg.time)    document.getElementById('schedule-time').value    = cfg.time;
+    if (cfg.tz)      document.getElementById('schedule-tz').value      = cfg.tz;
+    if (cfg.compare) document.getElementById('schedule-compare').value = cfg.compare;
+    if (cfg.enabled) { scheduleEnabled = true; toggleSchedule(); }
+  } catch {}
+}
+
+function updateScheduleLabel() {
+  const lbl = document.getElementById('schedule-next-label');
+  if (!scheduleEnabled) { lbl.textContent = 'Schedule is off. Enable to auto-generate reports daily.'; return; }
+  const time = document.getElementById('schedule-time').value;
+  lbl.textContent = `Next report will generate at ${time} every day. Keep this tab open.`;
+}
+
+function startSchedule() {
+  stopSchedule();
+  scheduleInterval = setInterval(() => {
+    const now = new Date();
+    const [h, m] = (document.getElementById('schedule-time').value || '08:00').split(':').map(Number);
+    if (now.getHours() === h && now.getMinutes() === m && now.getSeconds() < 60) {
+      generateDailyReport(true);
+    }
+  }, 30000); // check every 30s
+}
+
+function stopSchedule() {
+  if (scheduleInterval) { clearInterval(scheduleInterval); scheduleInterval = null; }
+}
+
+// ── Main report generator ──────────────────────────────
+async function generateDailyReport(isAuto = false) {
+  if (!S.anthropicKey) {
+    alert('Add your Anthropic API key in Settings to generate AI reports.');
+    showTab('settings', null);
+    return;
+  }
+
+  const btn = document.getElementById('gen-report-btn');
+  const spinner = document.getElementById('gen-spinner');
+  const overlay = document.getElementById('gen-overlay');
+  const overlayMsg = document.getElementById('gen-overlay-msg');
+
+  btn.disabled = true;
+  spinner.style.display = 'inline-block';
+  overlay.style.display = 'flex';
+
+  // Step 1: Pull fresh data for today (yesterday since today isn't complete)
+  const today    = fmtDate(0);
+  const yesterday= fmtDate(-1);
+  const twoDaysAgo = fmtDate(-2);
+
+  overlayMsg.textContent = 'Pulling AdMob data...';
+  let admobToday = null, admobYest = null;
+  if (S.admobReady) {
+    admobToday = await fetchAdMobForReport(yesterday, yesterday);
+    admobYest  = await fetchAdMobForReport(twoDaysAgo, twoDaysAgo);
+  }
+
+  overlayMsg.textContent = 'Pulling Mintegral data...';
+  let mintToday = null, mintYest = null;
+  if (S.mintegralReady) {
+    mintToday = await fetchMintForReport(yesterday, yesterday);
+    mintYest  = await fetchMintForReport(twoDaysAgo, twoDaysAgo);
+  }
+
+  overlayMsg.textContent = 'Generating AI analysis...';
+
+  // Compute metrics — AdMob = revenue in, Mintegral = UA spend out
+  const todayAdmobRev    = sumAdMobRevenue(admobToday);
+  const todayMintSpend   = sumMintSpend(mintToday);
+  const todayMintInstalls= sumMintInstalls(mintToday);
+  const todayAdmobImps   = sumAdMobImps(admobToday);
+  const todayEcpm        = todayAdmobImps > 0 ? todayAdmobRev / todayAdmobImps * 1000 : 0;
+  const todayCpi         = todayMintInstalls > 0 ? todayMintSpend / todayMintInstalls : 0;
+  const todayRoas        = todayMintSpend > 0 ? todayAdmobRev / todayMintSpend : 0;
+  const todayProfit      = todayAdmobRev - todayMintSpend;
+
+  const yestAdmobRev     = sumAdMobRevenue(admobYest);
+  const yestMintSpend    = sumMintSpend(mintYest);
+  const yestMintInstalls = sumMintInstalls(mintYest);
+  const yestAdmobImps    = sumAdMobImps(admobYest);
+  const yestEcpm         = yestAdmobImps > 0 ? yestAdmobRev / yestAdmobImps * 1000 : 0;
+  const yestRoas         = yestMintSpend > 0 ? yestAdmobRev / yestMintSpend : 0;
+
+  const dod      = yestAdmobRev > 0 ? ((todayAdmobRev - yestAdmobRev) / yestAdmobRev * 100) : null;
+  const dodRoas  = yestRoas > 0 ? ((todayRoas - yestRoas) / yestRoas * 100) : null;
+  const dodEcpm  = yestEcpm > 0 ? ((todayEcpm - yestEcpm) / yestEcpm * 100) : null;
+
+  // Get history for sparkline
+  const hist = loadHistory();
+
+  const compareMode = document.getElementById('schedule-compare').value;
+  const prompt = buildReportPrompt(yesterday, {
+    todayAdmobRev, todayMintSpend, todayMintInstalls, todayEcpm, todayCpi, todayRoas, todayProfit,
+    yestAdmobRev, yestMintSpend, yestMintInstalls, yestRoas, yestEcpm,
+    dod, dodRoas, dodEcpm, compareMode, hist,
+    admobTopApp: getAdMobTopApp(admobToday),
+    mintTopApp:  getMintTopApp(mintToday),
+  });
+
+  let narrative = '';
+  try {
+    const payload = {
+      model:      'claude-sonnet-4-20250514',
+      max_tokens: 600,
+      messages:   [{ role:'user', content: prompt }],
+    };
+
+    const r = await apiFetch(`${S.proxyUrl}/anthropic/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json();
+    narrative = d.content?.map(b => b.text||'').join('') || 'Could not generate AI analysis.';
+  } catch(e) {
+    narrative = 'AI analysis unavailable: ' + e.message;
+  }
+
+  // Save report to history
+  const report = {
+    date: yesterday,
+    generatedAt: new Date().toISOString(),
+    metrics: {
+      todayAdmobRev, todayMintSpend, todayMintInstalls,
+      todayEcpm, todayCpi, todayRoas, todayProfit,
+      dod, dodRoas, dodEcpm,
+    },
+    narrative,
+    admobRows: admobToday,
+    mintRows:  mintToday,
+  };
+
+  hist.unshift(report);
+  saveHistory(hist);
+
+  // Render
+  renderReportCard(report, hist);
+  renderHistoryList(hist);
+  updateNavStatus('report-status-nav', 'live', hist.length.toString());
+
+  overlay.style.display = 'none';
+  btn.disabled = false;
+  spinner.style.display = 'none';
+}
+
+// ── Fetch helpers for report ───────────────────────────
+async function fetchAdMobForReport(startDate, endDate) {
+  if (!S.admobReady) return null;
+  try {
+    const r = await apiFetch(`${S.proxyUrl}/admob/report?${params}`);
+    const rows = await r.json();
+    return Array.isArray(rows) ? rows.filter(x => x.row) : null;
+  } catch { return null; }
+}
+
+async function fetchMintForReport(startDate, endDate) {
+  if (!S.mintegralReady) return null;
+  try {
+    const params = new URLSearchParams({
+      startDate: startDate.replace(/-/g,''), endDate: endDate.replace(/-/g,''),
+      groupBy: 'date,app_id',
+    });
+    const r = await apiFetch(`${S.proxyUrl}/mintegral/report?${params}`);
+    const d = await r.json();
+    return (d.code === 'ok' || d.code === 200) ? (d.data?.lists || d.lists || (Array.isArray(d.data) ? d.data : []) || []) : null;
+  } catch { return null; }
+}
+
+function sumAdMobRevenue(rows) {
+  if (!rows) return 0;
+  return rows.reduce((s,r) => s + admobEarnings(r.row?.metricValues), 0);
+}
+function sumMintSpend(rows) {
+  if (!rows) return 0;
+  return rows.reduce((s,r) => s + (r.cost||r.spend||0), 0);
+}
+function sumMintInstalls(rows) {
+  if (!rows) return 0;
+  return rows.reduce((s,r) => s + (r.install||r.installs||0), 0);
+}
+function sumAdMobImps(rows) {
+  if (!rows) return 0;
+  return rows.reduce((s,r) => s + parseInt(r.row?.metricValues?.IMPRESSIONS?.integerValue||0), 0);
+}
+function getAdMobTopApp(rows) {
+  if (!rows || !rows.length) return null;
+  const byApp = {};
+  rows.forEach(r => {
+    const app = r.row?.dimensionValues?.APP?.displayLabel || 'Unknown';
+    byApp[app] = (byApp[app]||0) + admobEarnings(r.row?.metricValues);
+  });
+  return Object.entries(byApp).sort((a,b)=>b[1]-a[1])[0];
+}
+function getMintTopApp(rows) {
+  if (!rows || !rows.length) return null;
+  const byApp = {};
+  rows.forEach(r => { byApp[r.app_id||'?'] = (byApp[r.app_id||'?']||0) + (r.cost||r.spend||0); });
+  return Object.entries(byApp).sort((a,b)=>b[1]-a[1])[0];
+}
+
+// ── Prompt builder ─────────────────────────────────────
+function buildReportPrompt(date, m) {
+  const dodStr  = m.dod    !== null ? `${m.dod    >= 0 ? '+' : ''}${m.dod.toFixed(1)}%`    : 'N/A';
+  const roasStr = m.dodRoas !== null ? `${m.dodRoas >= 0 ? '+' : ''}${m.dodRoas.toFixed(1)}%` : 'N/A';
+  const sevenDayAvgRev = m.hist.length > 1
+    ? (m.hist.slice(0,7).reduce((s,r)=>s+(r.metrics?.todayAdmobRev||0),0)/Math.min(7,m.hist.length)).toFixed(2)
+    : null;
+  return `You are OpenClaw, an expert mobile game UA and monetization analyst. Write a concise daily profitability report for ${date}.
+
+SETUP: AdMob = ad revenue (money IN). Mintegral = UA spend (money OUT).
+
+DATA:
+- AdMob revenue: $${m.todayAdmobRev.toFixed(2)} (${dodStr} DoD)
+- Mintegral UA spend: $${m.todayMintSpend.toFixed(2)}
+- Installs from Mintegral: ${m.todayMintInstalls.toLocaleString()}
+- CPI: $${m.todayCpi.toFixed(2)}
+- ROAS: ${m.todayRoas.toFixed(2)}x (${roasStr} DoD)
+- Gross Profit: $${m.todayProfit.toFixed(2)}
+- AdMob eCPM: $${m.todayEcpm.toFixed(2)}
+- Prior day: revenue $${m.yestAdmobRev.toFixed(2)}, spend $${m.yestMintSpend.toFixed(2)}, ROAS ${m.yestRoas.toFixed(2)}x
+${m.admobTopApp ? `- Top AdMob app: ${m.admobTopApp[0]} ($${m.admobTopApp[1].toFixed(2)})` : ''}
+${m.mintTopApp  ? `- Top Mintegral app by spend: ${m.mintTopApp[0]} ($${m.mintTopApp[1].toFixed(2)})` : ''}
+${sevenDayAvgRev ? `- 7-day avg AdMob revenue: $${sevenDayAvgRev}` : ''}
+
+Write in 3 short paragraphs:
+1. Profitability summary — revenue, spend, ROAS, profit vs prior day
+2. UA efficiency — CPI, installs, which apps are driving value
+3. 2 specific actionable recommendations for tomorrow (scale, pause, or optimize)
+
+Under 200 words. Direct, data-driven, no fluff.`;
+}
+
+// ── Render report card ─────────────────────────────────
+function renderReportCard(report, hist) {
+  const m = report.metrics;
+  document.getElementById('report-card-title').textContent = `Daily Report — ${report.date}`;
+  document.getElementById('report-card-date').textContent  = `Generated ${new Date(report.generatedAt).toLocaleString()}`;
+  document.getElementById('report-card-status').textContent = '✓ Ready';
+
+  // Metrics — rm-total = AdMob rev, rm-admob = ROAS, rm-mint = UA spend, rm-ecpm = CPI
+  document.getElementById('rm-total').textContent = '$' + (m.todayAdmobRev||0).toFixed(2);
+  document.getElementById('rm-admob').textContent = (m.todayRoas||0).toFixed(2) + 'x';
+  document.getElementById('rm-mint').textContent  = '$' + (m.todayMintSpend||0).toFixed(2);
+  document.getElementById('rm-ecpm').textContent  = '$' + (m.todayCpi||0).toFixed(2);
+
+  const setDelta = (id, val, label='vs prior day') => {
+    const el = document.getElementById(id);
+    if (val === null || val === undefined) { el.textContent = ''; return; }
+    el.textContent = `${val >= 0 ? '↑' : '↓'} ${Math.abs(val).toFixed(1)}% ${label}`;
+    el.style.color = val >= 0 ? 'var(--green)' : 'var(--red)';
+  };
+  setDelta('rm-total-d', m.dod);
+  setDelta('rm-ecpm-d',  m.dodRoas, 'ROAS DoD');
+
+  // Narrative
+  document.getElementById('report-body').textContent = report.narrative;
+
+  // Sparkline from history
+  renderSparkline(hist);
+
+  // Day-by-day table
+  renderDailyTable(hist);
+}
+
+function renderSparkline(hist) {
+  const sp = document.getElementById('report-sparkline');
+  if (!hist.length) return;
+  const vals = [...hist].reverse().map(r => r.metrics?.todayAdmobRev || 0);
+  const maxV = Math.max(...vals, 0.01);
+  sp.innerHTML = vals.map((v, i) => {
+    const h = Math.max(4, Math.round((v / maxV) * 36));
+    const isLast = i === vals.length - 1;
+    const pct = v > 0 ? `$${v.toFixed(2)}` : '$0';
+    return `<div class="spark-bar ${isLast ? 'today' : 'normal'}" style="height:${h}px;background:${isLast ? 'var(--green)' : 'var(--surface3)'}" title="${hist[hist.length-1-i]?.date}: ${pct}"></div>`;
+  }).join('');
+}
+
+function renderDailyTable(hist) {
+  if (!hist.length) return;
+  const wrap = document.getElementById('daily-table-wrap');
+  const tag  = document.getElementById('daily-table-tag');
+  tag.textContent = `${hist.length} day${hist.length!==1?'s':''}`;
+
+  wrap.innerHTML = `<table>
+    <thead><tr>
+      <th>Date</th>
+      <th style="text-align:right">Total</th>
+      <th style="text-align:right">AdMob Rev</th>
+      <th style="text-align:right">Mint Spend</th>
+      <th style="text-align:right">ROAS</th>
+      <th style="text-align:right">Profit</th>
+      <th style="text-align:right">DoD</th>
+    </tr></thead>
+    <tbody>${hist.map((r,i) => {
+      const m = r.metrics || {};
+      const dod = m.dod;
+      const roas = m.todayRoas || 0;
+      const roasColor = roas >= 1.2 ? 'var(--green)' : roas >= 1.0 ? 'var(--amber)' : 'var(--red)';
+      const dodHtml = dod !== null && dod !== undefined
+        ? `<span style="color:${dod>=0?'var(--green)':'var(--red)'}">${dod>=0?'↑':'↓'}${Math.abs(dod).toFixed(1)}%</span>`
+        : '<span style="color:var(--muted)">—</span>';
+      return `<tr style="${i===0?'font-weight:500':''}">
+        <td style="font-family:var(--font-mono);font-size:11px">${r.date}${i===0?' <span style="font-size:10px;color:var(--green)">latest</span>':''}</td>
+        <td style="text-align:right;color:var(--green)">$${(m.todayAdmobRev||0).toFixed(2)}</td>
+        <td style="text-align:right;color:var(--amber);font-size:12px">$${(m.todayMintSpend||0).toFixed(2)}</td>
+        <td style="text-align:right;font-family:var(--font-mono);font-size:12px;color:${roasColor}">${roas.toFixed(2)}x</td>
+        <td style="text-align:right;font-size:12px;color:${(m.todayProfit||0)>=0?'var(--green)':'var(--red)'}">$${(m.todayProfit||0).toFixed(2)}</td>
+        <td style="text-align:right">${dodHtml}</td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+function renderHistoryList(hist) {
+  const list = document.getElementById('history-list');
+  if (!hist.length) {
+    list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted);font-size:12px">No reports yet</div>';
+    return;
+  }
+  list.innerHTML = hist.map((r, i) => {
+    const m = r.metrics || {};
+    const dod = m.dod;
+    const dodStr = dod !== null && dod !== undefined ? ` · ${dod>=0?'+':''}${dod.toFixed(1)}%` : '';
+    const preview = r.narrative ? r.narrative.slice(0, 80) + '...' : '';
+    return `<div class="history-item" onclick="loadHistoryReport(${i})">
+      <div class="history-item-hdr">
+        <span class="history-date">${r.date}</span>
+        <span class="history-rev">$${(m.todayAdmobRev||0).toFixed(2)} rev · ${(m.todayRoas||0).toFixed(2)}x ROAS<span style="font-size:10px;font-weight:400;color:${dod>=0?'var(--green)':'var(--red)'}">${dodStr}</span></span>
+      </div>
+      <div class="history-preview">${preview}</div>
+    </div>`;
+  }).join('');
+}
+
+function loadHistoryReport(idx) {
+  const hist = loadHistory();
+  if (!hist[idx]) return;
+  renderReportCard(hist[idx], hist);
+}
+
+function clearHistory() {
+  if (!confirm('Clear all report history?')) return;
+  localStorage.removeItem('oclaw_reports');
+  renderHistoryList([]);
+  updateNavStatus('report-status-nav', 'setup', '0');
+  document.getElementById('report-body').textContent = 'Report history cleared. Generate a new report.';
+}
+
+// ── Export ─────────────────────────────────────────────
+function copyReportText() {
+  const hist = loadHistory();
+  if (!hist.length) { alert('No report to copy.'); return; }
+  const r = hist[0];
+  const m = r.metrics || {};
+  const text = `OPENCLAW DAILY REPORT — ${r.date}
+Generated: ${new Date(r.generatedAt).toLocaleString()}
+
+METRICS
+AdMob Revenue:     $${(m.todayAdmobRev||0).toFixed(2)}
+Mintegral Spend:   $${(m.todayMintSpend||0).toFixed(2)}
+Gross Profit:      $${(m.todayProfit||0).toFixed(2)}
+ROAS:              ${(m.todayRoas||0).toFixed(2)}x
+Installs:          ${(m.todayMintInstalls||0).toLocaleString()}
+CPI:               $${(m.todayCpi||0).toFixed(2)}
+AdMob eCPM:        $${(m.todayEcpm||0).toFixed(2)}
+Revenue DoD:       ${m.dod !== null ? (m.dod>=0?'+':'')+m.dod.toFixed(1)+'%' : 'N/A'}
+
+AI ANALYSIS
+${r.narrative}`;
+  navigator.clipboard.writeText(text).then(() => alert('Report copied to clipboard!'));
+}
+
+function exportReportCSV() {
+  const hist = loadHistory();
+  if (!hist.length) { alert('No data to export.'); return; }
+  const rows = [['Date','AdMob Revenue','Mintegral Spend','Profit','ROAS','Installs','CPI','eCPM','Revenue DoD%']];
+  hist.forEach(r => {
+    const m = r.metrics || {};
+    rows.push([
+      r.date,
+      (m.todayAdmobRev||0).toFixed(2),
+      (m.todayMintSpend||0).toFixed(2),
+      (m.todayProfit||0).toFixed(2),
+      (m.todayRoas||0).toFixed(2),
+      m.todayMintInstalls||0,
+      (m.todayCpi||0).toFixed(2),
+      (m.todayEcpm||0).toFixed(2),
+      m.dod !== null ? (m.dod||0).toFixed(1) : '',
+    ]);
+  });
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = `openclaw_report_${fmtDate(0)}.csv`;
+  a.click();
+}
+
+function shareReportEmail() {
+  const hist = loadHistory();
+  if (!hist.length) { alert('No report to share.'); return; }
+  const r = hist[0];
+  const m = r.metrics || {};
+  const subject = encodeURIComponent(`OpenClaw Daily Report — ${r.date}`);
+  const body = encodeURIComponent(
+    `OpenClaw Daily Report: ${r.date}\n\n` +
+    `AdMob Revenue: $${(m.todayAdmobRev||0).toFixed(2)}\n` +
+    `Mintegral UA Spend: $${(m.todayMintSpend||0).toFixed(2)}\n` +
+    `Gross Profit: $${(m.todayProfit||0).toFixed(2)}\n` +
+    `ROAS: ${(m.todayRoas||0).toFixed(2)}x\n` +
+    `Installs: ${(m.todayMintInstalls||0).toLocaleString()}\n` +
+    `CPI: $${(m.todayCpi||0).toFixed(2)}\n` +
+    `Revenue DoD: ${m.dod !== null ? (m.dod>=0?'+':'')+m.dod.toFixed(1)+'%' : 'N/A'}\n\n` +
+    r.narrative
+  );
+  window.open(`mailto:?subject=${subject}&body=${body}`);
+}
+
+// ── Init daily report on load ──────────────────────────
+(function initDailyReport() {
+  const hist = loadHistory();
+  if (hist.length) {
+    renderReportCard(hist[0], hist);
+    renderHistoryList(hist);
+    updateNavStatus('report-status-nav', 'live', hist.length.toString());
+  }
+  loadSchedule();
+})();
+
+
+
+// ═══════════════════════════════════════════════════════
+//  PER-APP COMPARISON
+// ═══════════════════════════════════════════════════════
+let _perAppData = [];
+
+function addPerAppLog(msg, cls='') {
+  const box = document.getElementById('perapp-log');
+  box.innerHTML += `<div class="${cls}">[${new Date().toLocaleTimeString()}] ${msg}</div>`;
+  box.scrollTop = box.scrollHeight;
+}
+
+async function fetchPerApp() {
+  if (!S.admobReady || !S.mintegralReady) {
+    addPerAppLog('Both AdMob and Mintegral must be configured in server .env — check Settings tab', 'log-err'); return;
+  }
+
+  const startDate = document.getElementById('perapp-start').value || fmtDate(-7);
+  const endDate   = document.getElementById('perapp-end').value   || fmtDate(-1);
+
+  addPerAppLog(`Fetching per-app comparison ${startDate} → ${endDate}...`, 'log-info');
+  document.getElementById('perapp-table-wrap').innerHTML = loadingSkel();
+  document.getElementById('perapp-tag').textContent = 'Loading...';
+  document.getElementById('perapp-stat-grid').style.display = 'none';
+  document.getElementById('perapp-unmatched-panel').style.display = 'none';
+
+  const params = new URLSearchParams({
+    startDate, endDate,
+  });
+
+  try {
+    const r = await apiFetch(`${S.proxyUrl}/perapp/comparison?${params}`);
+    const d = await r.json();
+
+    if (d.code !== 200) {
+      // Try token refresh if 401
+      if (d.error?.includes('401') && S.admob.refreshToken) {
+        addPerAppLog('AdMob token expired — refreshing...', 'log-warn');
+        await refreshAdMobToken();
+        return fetchPerApp();
+      }
+      addPerAppLog('Error: ' + (d.error || d.message), 'log-err');
+      document.getElementById('perapp-table-wrap').innerHTML = `<div class="empty">Error: ${d.error||d.message}</div>`;
+      return;
+    }
+
+    const rows = d.comparison || [];
+    _perAppData = rows;
+
+    addPerAppLog(`✓ ${rows.length} apps · ${d._admobAppCount} AdMob apps · ${d._mintRowCount} Mintegral offer rows`, 'log-ok');
+
+    // Split into matched (both platforms) and unmatched
+    const matched   = rows.filter(r => r.admobRevenue > 0 && r.mintSpend > 0);
+    const admobOnly = rows.filter(r => r.admobRevenue > 0 && r.mintSpend === 0);
+    const mintOnly  = rows.filter(r => r.admobRevenue === 0 && r.mintSpend > 0);
+
+    addPerAppLog(`Matched: ${matched.length} · AdMob-only: ${admobOnly.length} · Mintegral-only: ${mintOnly.length}`, 'log-info');
+
+    renderPerAppTable(rows);
+    renderPerAppSummary(rows);
+    renderUnmatched(admobOnly, mintOnly);
+    updateNavStatus('perapp-status-nav', 'live', `${matched.length} matched`);
+
+  } catch(e) {
+    addPerAppLog('Fetch error: ' + e.message, 'log-err');
+    document.getElementById('perapp-table-wrap').innerHTML = '<div class="empty">Connection error — is proxy running?</div>';
+  }
+}
+
+function renderPerAppTable(rows) {
+  if (!rows.length) {
+    document.getElementById('perapp-table-wrap').innerHTML = '<div class="empty">No data returned</div>';
+    document.getElementById('perapp-tag').textContent = 'No data';
+    return;
+  }
+
+  document.getElementById('perapp-tag').textContent = `${rows.length} apps · matched by package name`;
+
+  document.getElementById('perapp-table-wrap').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>App</th>
+        <th>Package Name</th>
+        <th style="text-align:right">AdMob Revenue</th>
+        <th style="text-align:right">Mintegral Spend</th>
+        <th style="text-align:right">Net Profit</th>
+        <th style="text-align:right">ROAS</th>
+        <th style="text-align:right">Installs</th>
+        <th style="text-align:right">CPI</th>
+        <th style="text-align:right">AdMob Imps</th>
+      </tr></thead>
+      <tbody>${rows.map(r => {
+        const profit     = r.profit;
+        const roas       = r.roas;
+        const cpi        = r.cpi;
+        const profitColor= profit > 0 ? 'color:var(--green)' : profit < 0 ? 'color:var(--red)' : '';
+        const roasColor  = !roas ? '' : roas >= 1.5 ? 'color:var(--green)' : roas >= 1.0 ? 'color:var(--amber)' : 'color:var(--red)';
+        const hasAdmob   = r.admobRevenue > 0;
+        const hasMint    = r.mintSpend > 0;
+        const matchBadge = hasAdmob && hasMint
+          ? `<span class="badge b-green" style="font-size:9px">✓ Matched</span>`
+          : hasAdmob
+            ? `<span class="badge" style="background:var(--admob-bg,#ea433520);color:var(--admob);font-size:9px">AdMob only</span>`
+            : `<span class="badge" style="background:var(--mint-bg,#00d68f20);color:var(--mint);font-size:9px">Mintegral only</span>`;
+
+        return `<tr>
+          <td>
+            <div style="font-size:12.5px;font-weight:500;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.displayName}">${r.displayName}</div>
+            <div style="margin-top:3px">${matchBadge}</div>
+          </td>
+          <td style="font-family:var(--font-mono);font-size:10px;color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.packageName}">${r.packageName||'—'}</td>
+          <td style="text-align:right;font-weight:600;color:var(--admob)">$${r.admobRevenue.toFixed(2)}</td>
+          <td style="text-align:right;font-weight:600;color:var(--amber)">$${r.mintSpend.toFixed(2)}</td>
+          <td style="text-align:right;font-weight:700;${profitColor}">$${profit.toFixed(2)}</td>
+          <td style="text-align:right;font-family:var(--font-mono);font-size:12px;font-weight:600;${roasColor}">${roas !== null ? roas.toFixed(2)+'x' : '—'}</td>
+          <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${r.installs.toLocaleString()}</td>
+          <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${cpi !== null ? '$'+cpi.toFixed(2) : '—'}</td>
+          <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${r.admobImps.toLocaleString()}</td>
+        </tr>`;
+      }).join('')}
+      </tbody>
+    </table>`;
+}
+
+function renderPerAppSummary(rows) {
+  document.getElementById('perapp-stat-grid').style.display = '';
+  const totalRev   = rows.reduce((s,r)=>s+r.admobRevenue, 0);
+  const totalSpend = rows.reduce((s,r)=>s+r.mintSpend, 0);
+  const totalProfit= totalRev - totalSpend;
+  const blendedRoas= totalSpend > 0 ? totalRev / totalSpend : null;
+  const matched    = rows.filter(r=>r.admobRevenue>0 && r.mintSpend>0).length;
+
+  document.getElementById('pa-admob-total').textContent = '$' + totalRev.toFixed(2);
+  document.getElementById('pa-mint-total').textContent  = '$' + totalSpend.toFixed(2);
+  document.getElementById('pa-profit').textContent      = '$' + totalProfit.toFixed(2);
+  document.getElementById('pa-profit').style.color      = totalProfit >= 0 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('pa-roas').textContent        = blendedRoas !== null ? blendedRoas.toFixed(2)+'x' : '—';
+  document.getElementById('pa-roas').style.color        = !blendedRoas ? '' : blendedRoas>=1.5?'var(--green)':blendedRoas>=1?'var(--amber)':'var(--red)';
+  document.getElementById('pa-matched').textContent     = matched + ' / ' + rows.length;
+}
+
+function renderUnmatched(admobOnly, mintOnly) {
+  if (!admobOnly.length && !mintOnly.length) return;
+  document.getElementById('perapp-unmatched-panel').style.display = '';
+  document.getElementById('perapp-unmatched-tag').textContent =
+    `${admobOnly.length} AdMob-only · ${mintOnly.length} Mintegral-only`;
+
+  let html = '';
+  if (admobOnly.length) {
+    html += `<div style="font-size:11px;color:var(--muted);padding:8px 16px 4px;font-weight:600;text-transform:uppercase;letter-spacing:.06em">AdMob only (no Mintegral spend found)</div>`;
+    html += `<table><thead><tr><th>App</th><th>Package Name</th><th style="text-align:right">Revenue</th><th style="text-align:right">Impressions</th></tr></thead><tbody>`;
+    admobOnly.forEach(r => {
+      html += `<tr>
+        <td style="font-size:12px">${r.displayName}</td>
+        <td style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">${r.packageName||'—'}</td>
+        <td style="text-align:right;color:var(--admob)">$${r.admobRevenue.toFixed(2)}</td>
+        <td style="text-align:right;font-family:var(--font-mono);font-size:11px">${r.admobImps.toLocaleString()}</td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+  }
+  if (mintOnly.length) {
+    html += `<div style="font-size:11px;color:var(--muted);padding:12px 16px 4px;font-weight:600;text-transform:uppercase;letter-spacing:.06em">Mintegral only (no AdMob revenue found)</div>`;
+    html += `<table><thead><tr><th>Offer</th><th>Package Name</th><th style="text-align:right">Spend</th><th style="text-align:right">Installs</th><th style="text-align:right">CPI</th></tr></thead><tbody>`;
+    mintOnly.forEach(r => {
+      html += `<tr>
+        <td style="font-size:12px">${r.displayName}</td>
+        <td style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">${r.packageName||'—'}</td>
+        <td style="text-align:right;color:var(--amber)">$${r.mintSpend.toFixed(2)}</td>
+        <td style="text-align:right;font-family:var(--font-mono);font-size:11px">${r.installs.toLocaleString()}</td>
+        <td style="text-align:right;font-family:var(--font-mono);font-size:11px">${r.cpi!==null?'$'+r.cpi.toFixed(2):'—'}</td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+  }
+  document.getElementById('perapp-unmatched-wrap').innerHTML = html;
+}
+
+function exportPerAppCSV() {
+  if (!_perAppData.length) { alert('Pull comparison first.'); return; }
+  const headers = ['App Name','Package Name','AdMob Revenue','Mintegral Spend','Net Profit','ROAS','Installs','CPI','AdMob Impressions'];
+  const csvRows = [headers.join(',')];
+  _perAppData.forEach(r => {
+    csvRows.push([
+      `"${(r.displayName||'').replace(/"/g,"'")}"`,
+      `"${(r.packageName||'').replace(/"/g,"'")}"`,
+      r.admobRevenue.toFixed(4),
+      r.mintSpend.toFixed(4),
+      r.profit.toFixed(4),
+      r.roas !== null ? r.roas.toFixed(4) : '',
+      r.installs,
+      r.cpi !== null ? r.cpi.toFixed(4) : '',
+      r.admobImps,
+    ].join(','));
+  });
+  const a   = document.createElement('a');
+  a.href    = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csvRows.join('\n'));
+  a.download= `perapp_comparison_${fmtDate(0)}.csv`;
+  a.click();
+}
+
+// ═══════════════════════════════════════════════════════
+let _allCreatives = [];   // all raw rows from API
+let _filteredCreatives = [];
+
+function addCreativesLog(msg, cls='') {
+  const box = document.getElementById('creatives-log');
+  box.innerHTML += `<div class="${cls}">[${new Date().toLocaleTimeString()}] ${msg}</div>`;
+  box.scrollTop = box.scrollHeight;
+}
+
+async function fetchCreatives() {
+  if (!S.mintegralReady) {
+    addCreativesLog('Mintegral not configured — add credentials to server .env file', 'log-err'); return;
+  }
+
+  let startDate = document.getElementById('creatives-start').value || fmtDate(-7);
+  let endDate   = document.getElementById('creatives-end').value   || fmtDate(-1);
+
+  // Enforce limits
+  if (endDate >= fmtDate(0)) { endDate = fmtDate(-1); document.getElementById('creatives-end').value = endDate; }
+  const days = Math.round((new Date(endDate) - new Date(startDate)) / 86400000);
+  if (days > 7) {
+    startDate = new Date(new Date(endDate) - 7*86400000).toISOString().slice(0,10);
+    document.getElementById('creatives-start').value = startDate;
+    addCreativesLog(`Capped to 7 days: ${startDate} → ${endDate}`, 'log-warn');
+  }
+
+  addCreativesLog(`Pulling creative monitor data ${startDate} → ${endDate}...`, 'log-info');
+  addCreativesLog('Using v2 Advanced Report API (Creative dimension) — may take a few seconds...', 'log-info');
+  document.getElementById('creatives-campaigns-wrap').innerHTML = loadingSkel();
+
+  const params = new URLSearchParams({ startDate, endDate });
+
+  try {
+    const r  = await apiFetch(`${S.proxyUrl}/mintegral/creatives?${params}`);
+    const d  = await r.json();
+
+    if (d.resolvedStart) addCreativesLog(`Server queried: ${d.resolvedStart} → ${d.resolvedEnd}`, 'log-info');
+    if (d._headers) addCreativesLog(`TSV columns: ${d._headers.join(', ')}`, 'log-info');
+
+    // 202 = Mintegral report still generating — auto retry with countdown
+    if (d.code === 202 || r.status === 202) {
+      const waitSecs = 15;
+      addCreativesLog(`Mintegral is generating the report — auto-retrying in ${waitSecs}s...`, 'log-warn');
+
+      let remaining = waitSecs;
+      const countdownInterval = setInterval(() => {
+        remaining--;
+        document.getElementById('creatives-campaigns-wrap').innerHTML =
+          `<div class="empty"><div class="empty-icon">⏳</div>
+           Mintegral is generating the Creative report...<br>
+           <small style="color:var(--muted)">Auto-retrying in ${remaining}s — this is normal for the first pull of the day</small>
+           <br><br><button class="btn btn-green" onclick="fetchCreatives()" style="margin-top:8px">Retry Now</button></div>`;
+        if (remaining <= 0) clearInterval(countdownInterval);
+      }, 1000);
+
+      setTimeout(() => {
+        clearInterval(countdownInterval);
+        fetchCreatives();
+      }, waitSecs * 1000);
+      return;
+    }
+
+    if (d.code !== 200 && d.code !== 'ok') {
+      const msg = d.message || d.error || String(d.code);
+      addCreativesLog('Error: ' + msg, 'log-err');
+      if (d._raw) addCreativesLog('Raw: ' + JSON.stringify(d._raw).slice(0,200), 'log-info');
+      document.getElementById('creatives-campaigns-wrap').innerHTML = `<div class="empty">Error: ${msg}</div>`;
+      return;
+    }
+
+    const rows = d.rows || [];
+    if (!rows.length) {
+      addCreativesLog(`No data (total_count=${d.total_count||0}).`, 'log-warn');
+      document.getElementById('creatives-campaigns-wrap').innerHTML = '<div class="empty"><div class="empty-icon">🎨</div>No creative data for this range.</div>';
+      return;
+    }
+
+    addCreativesLog(`✓ ${rows.length} rows received`, 'log-ok');
+    if (rows.length > 0) {
+      addCreativesLog(`Fields: ${Object.keys(rows[0]).join(', ')}`, 'log-info');
+      addCreativesLog(`Sample: ${JSON.stringify(rows[0]).slice(0, 200)}`, 'log-info');
+    }
+
+    _allCreatives     = rows;
+    _filteredCreatives = rows;
+
+    renderCreativesView(rows);
+    renderCreativesSummary(rows);
+    updateNavStatus('creatives-status-nav', 'live', `${[...new Set(rows.map(r=>r.creative_id))].length} creatives`);
+
+  } catch(e) {
+    addCreativesLog('Fetch error: ' + e.message, 'log-err');
+    document.getElementById('creatives-campaigns-wrap').innerHTML = '<div class="empty">Connection error</div>';
+  }
+}
+
+// ── Main render — grouped by offer, then creative rows ────────────────────
+function renderCreativesView(rows) {
+  // Group by creative_id — show all daily rows per creative
+  const byCid = {};
+  rows.forEach(r => {
+    const cid = r.creative_id || '—';
+    if (!byCid[cid]) byCid[cid] = { name: r.creative_name || cid, rows: [] };
+    byCid[cid].rows.push(r);
+  });
+
+  // Sort by total spend desc
+  const sorted = Object.entries(byCid).sort((a,b) => {
+    const sa = a[1].rows.reduce((s,r)=>s+parseFloat(r.spend||0),0);
+    const sb = b[1].rows.reduce((s,r)=>s+parseFloat(r.spend||0),0);
+    return sb - sa;
+  });
+
+  const wrap = document.getElementById('creatives-campaigns-wrap');
+  wrap.innerHTML = sorted.map(([cid, group]) => {
+    const name  = group.name;
+    const crows = [...group.rows].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+
+    const totalImps   = crows.reduce((s,r)=>s+parseFloat(r.impression||0),0);
+    const totalConvs  = crows.reduce((s,r)=>s+parseFloat(r.conversion||0),0);
+    const totalSpend  = crows.reduce((s,r)=>s+parseFloat(r.spend||0),0);
+    const totalClicks = crows.reduce((s,r)=>s+parseFloat(r.click||0),0);
+    const avgCtr      = totalImps>0 ? totalClicks/totalImps*100 : 0;
+    const avgCvr      = crows.reduce((s,r)=>s+parseFloat(r.cvr||0),0) / (crows.length||1);
+
+    const nl = (name||'').toLowerCase();
+    const typeTag = nl.includes('playable') ? `<span class="badge" style="background:var(--green-bg);color:var(--green);font-size:10px">Playable</span>`
+      : nl.includes('.mp4')||nl.includes('portrait')||nl.includes('landscape')||nl.includes('_video') ? `<span class="badge" style="background:var(--blue-bg);color:var(--blue);font-size:10px">Video</span>`
+      : nl.includes('.png')||nl.includes('.jpg')||nl.includes('_img')||nl.includes('_image') ? `<span class="badge" style="background:var(--purple-bg);color:var(--purple);font-size:10px">Image</span>`
+      : `<span class="badge b-muted" style="font-size:10px">Asset</span>`;
+
+    return `<div class="panel" style="margin-bottom:12px">
+      <div class="panel-hdr" style="flex-wrap:wrap;gap:8px;align-items:center">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            ${typeTag}
+            <div class="panel-title" style="font-size:13px">${name}</div>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px;font-family:var(--font-mono)">ID: ${cid} · ${crows.length} day${crows.length!==1?'s':''}</div>
+        </div>
+        <div style="display:flex;gap:14px;margin-left:auto;flex-wrap:wrap;align-items:center">
+          <div style="text-align:right"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Impressions</div><div style="font-weight:600;font-variant-numeric:tabular-nums">${totalImps.toLocaleString()}</div></div>
+          <div style="text-align:right"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Conversions</div><div style="font-weight:600">${totalConvs.toLocaleString()}</div></div>
+          <div style="text-align:right"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Spend</div><div style="font-weight:600;color:var(--amber)">$${totalSpend.toFixed(2)}</div></div>
+          <div style="text-align:right"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">CTR</div><div style="font-weight:600">${avgCtr.toFixed(2)}%</div></div>
+          <div style="text-align:right"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">CVR</div><div style="font-weight:600;color:${avgCvr>5?'var(--green)':avgCvr>1?'var(--amber)':'var(--red)'}">${avgCvr.toFixed(2)}%</div></div>
+        </div>
+      </div>
+      <table>
+        <thead><tr>
+          <th>Day</th>
+          <th style="text-align:right">Impressions</th>
+          <th style="text-align:right">Clicks</th>
+          <th style="text-align:right">Conversions</th>
+          <th style="text-align:right">eCPM</th>
+          <th style="text-align:right">CPC</th>
+          <th style="text-align:right">CVR</th>
+          <th style="text-align:right">CTR</th>
+          <th style="text-align:right">IVR</th>
+          <th style="text-align:right">Spend</th>
+        </tr></thead>
+        <tbody>${crows.map(r => creativeDayRow(r)).join('')}</tbody>
+      </table>
+    </div>`;
+  }).join('');
+}
+
+function creativeDayRow(r) {
+  const day   = String(r.date||'—').replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+  const imps  = parseFloat(r.impression||0);
+  const clks  = parseFloat(r.click||0);
+  const convs = parseFloat(r.conversion||0);
+  const ecpm  = parseFloat(r.ecpm||0);
+  const cpc   = parseFloat(r.cpc||0);
+  const cvr   = parseFloat(r.cvr||0);
+  const ctr   = parseFloat(r.ctr||0);
+  const ivr   = parseFloat(r.ivr||0);
+  const spend = parseFloat(r.spend||0);
+  const cvrColor = cvr===0?'':cvr>5?'color:var(--green)':cvr>1?'color:var(--amber)':'color:var(--red)';
+  return `<tr>
+    <td style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">${day}</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${imps.toLocaleString()}</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${clks.toLocaleString()}</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px;font-weight:500">${convs.toLocaleString()}</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px">$${ecpm.toFixed(3)}</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px">$${cpc.toFixed(3)}</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px;${cvrColor}">${cvr.toFixed(3)}%</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${ctr.toFixed(3)}%</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${ivr.toFixed(3)}</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px;color:var(--amber)">$${spend.toFixed(2)}</td>
+  </tr>`;
+}
+
+
+function creativeTableRow(r) {
+  // Exact TSV column names from v2 API:
+  // date, creative_id, creative_name, currency, impression, click,
+  // conversion, ecpm, cpc, ctr, cvr, ivr, spend
+  const imps   = parseFloat(r.impression  || 0);
+  const clicks = parseFloat(r.click       || 0);
+  const convs  = parseFloat(r.conversion  || 0);
+  const ecpm   = parseFloat(r.ecpm        || 0);
+  const cpc    = parseFloat(r.cpc         || 0);
+  const cvr    = parseFloat(r.cvr         || 0);   // conversion rate
+  const ctr    = parseFloat(r.ctr         || 0);
+  const ivr    = parseFloat(r.ivr         || 0);
+  const spend  = parseFloat(r.spend       || 0);
+
+  const cid  = r.creative_id   || '—';
+  const name = r.creative_name || '—';
+  // v2 has no 'offer' column per row — offer grouping comes from renderCreativesView
+  const day  = r.date ? String(r.date).replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3') : r.date || '—';
+
+  // Color CVR: green > 5%, amber > 1%, red <= 1%
+  const cvrColor = cvr===0?'':cvr>5?'color:var(--green)':cvr>1?'color:var(--amber)':'color:var(--red)';
+
+  const nl = (name||'').toLowerCase();
+  const typeTag = nl.includes('playable')?`<span class="badge" style="background:var(--green-bg);color:var(--green);font-size:9px">PL</span>`
+    :nl.includes('.mp4')||nl.includes('video')||nl.includes('_video')||nl.includes('portrait')||nl.includes('landscape')?`<span class="badge" style="background:var(--blue-bg);color:var(--blue);font-size:9px">VID</span>`
+    :nl.includes('.png')||nl.includes('.jpg')||nl.includes('image')||nl.includes('_img')?`<span class="badge" style="background:var(--purple-bg);color:var(--purple);font-size:9px">IMG</span>`
+    :'';
+
+  const rawFields = Object.entries(r).map(([k,v])=>`${k}:${v}`).join(' | ');
+
+  return `<tr title="${rawFields}">
+    <td style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">${day}</td>
+    <td style="font-family:var(--font-mono);font-size:11px;color:var(--blue)">${cid}</td>
+    <td>
+      <div style="display:flex;align-items:center;gap:6px">
+        ${typeTag}
+        <span style="font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${name}">${name}</span>
+      </div>
+    </td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${imps.toLocaleString()}</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${clicks.toLocaleString()}</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px;font-weight:500">${convs.toLocaleString()}</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px">$${ecpm.toFixed(3)}</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px">$${cpc.toFixed(3)}</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px;${cvrColor}">${cvr.toFixed(3)}%</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${ctr.toFixed(3)}%</td>
+    <td style="text-align:right;font-family:var(--font-mono);font-size:12px">${ivr.toFixed(3)}</td>
+  </tr>`;
+}
+
+// ── Summary cards ─────────────────────────────────────────────────────────
+function renderCreativesSummary(rows) {
+  document.getElementById('creatives-stat-grid').style.display = '';
+
+  const uniqueOffers    = new Set(rows.map(r=>r.offer||r.offer_name||r.offer_id)).size;
+  const uniqueCreatives = new Set(rows.map(r=>r.creative_id)).size;
+  document.getElementById('cv-campaigns').textContent = uniqueOffers;
+  document.getElementById('cv-count').textContent     = uniqueCreatives;
+
+  // Aggregate by creative_id for summary stats
+  const byCid = {};
+  rows.forEach(r => {
+    const cid = r.creative_id || r.creativeid || r.ad_id || '?';
+    const nm  = r.creative_name || r.creativename || r.ad_name || cid;
+    if (!byCid[cid]) byCid[cid] = { name: nm, spend:0, convs:0, imps:0, ctr_sum:0, cnt:0 };
+    byCid[cid].spend   += parseFloat(r.spend||0);
+    byCid[cid].convs   += parseFloat(r.conversions||r.conversion||r.install||0);
+    byCid[cid].imps    += parseFloat(r.impression||r.impressions||0);
+    byCid[cid].ctr_sum += parseFloat(r.ctr||0);
+    byCid[cid].cnt     += 1;
+  });
+
+  // Top spend
+  const sorted = Object.values(byCid).sort((a,b)=>b.spend-a.spend);
+  if (sorted[0]) {
+    document.getElementById('cv-top-spend').textContent = '$' + sorted[0].spend.toFixed(2);
+    document.getElementById('cv-top-name').textContent  = sorted[0].name;
+  }
+
+  // Best eCPI (lowest, conversions > 0)
+  const withConvs = Object.values(byCid).filter(c=>c.convs>0).map(c=>({...c, ecpi:c.spend/c.convs}));
+  withConvs.sort((a,b)=>a.ecpi-b.ecpi);
+  if (withConvs[0]) {
+    document.getElementById('cv-best-cpi').textContent      = '$' + withConvs[0].ecpi.toFixed(3);
+    document.getElementById('cv-best-cpi-name').textContent = withConvs[0].name;
+  }
+
+  // Best CTR
+  const byCtr = Object.values(byCid).filter(c=>c.cnt>0).map(c=>({...c, avgCtr:c.ctr_sum/c.cnt}));
+  byCtr.sort((a,b)=>b.avgCtr-a.avgCtr);
+  if (byCtr[0]) {
+    document.getElementById('cv-best-ctr').textContent      = byCtr[0].avgCtr.toFixed(2) + '%';
+    document.getElementById('cv-best-ctr-name').textContent = byCtr[0].name;
+  }
+}
+
+// ── Filter / search ───────────────────────────────────────────────────────
+function filterCreatives() {
+  const q = (document.getElementById('creatives-search')?.value || '').trim().toLowerCase();
+  const filtered = q
+    ? _allCreatives.filter(r =>
+        (r.creative_name||'').toLowerCase().includes(q) ||
+        String(r.creative_id||'').includes(q) ||
+        (r.offer_name||r.uuid||'').toLowerCase().includes(q)
+      )
+    : _allCreatives;
+  _filteredCreatives = filtered;
+  renderCreativesView(filtered);
+}
+
+// ── CSV export ────────────────────────────────────────────────────────────
+function exportCreativesCSV() {
+  if (!_allCreatives.length) { alert('Pull creatives first.'); return; }
+  const headers = ['Day','Creative ID','Creative Name','Offer','Impressions','Clicks','Conversions','eCPM','CPC','eCPI','CTR%','IVR'];
+  const csvRows = [headers.join(',')];
+  _allCreatives.forEach(r => {
+    const day = String(r.date||'').replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+    csvRows.push([
+      day,
+      r.creative_id||'',
+      `"${(r.creative_name||'').replace(/"/g,"'")}"`,
+      `"${(r.offer_name||r.uuid||'').replace(/"/g,"'")}"`,
+      r.impression||0, r.click||0,
+      r.install||r.conversion||0,
+      parseFloat(r.ecpm||0).toFixed(3),
+      parseFloat(r.cpc||0).toFixed(3),
+      parseFloat(r.ecpi||r.cpi||0).toFixed(3),
+      parseFloat(r.ctr||0).toFixed(3),
+      parseFloat(r.ivr||0).toFixed(3),
+    ].join(','));
+  });
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csvRows.join('\n'));
+  a.download = `mintegral_creatives_${fmtDate(0)}.csv`;
+  a.click();
+}
+</script>
+</body>
+</html>
